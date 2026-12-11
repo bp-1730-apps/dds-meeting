@@ -22,8 +22,8 @@
  * is the standard pattern for internal tools. Never paste the service_role key.
  */
 
-const SUPABASE_URL      = 'https://easfrwilbxypcdooawtt.supabase.co';   // ← fixed (was doubled)
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVhc2Zyd2lsYnh5cGNkb29hd3R0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzcwNDk0NDEsImV4cCI6MjA5MjYyNTQ0MX0.Y2kCtATKaMRWWPiE6n0XQ5mGCuq1qS8PnS5OglFxSSM'; // ← paste yours
+const SUPABASE_URL      = 'https://ywvjshdoqnhxlxgrkhxe.supabase.co';   // ← fixed (was doubled)
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3dmpzaGRvcW5oeGx4Z3JraHhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMjQ3OTQsImV4cCI6MjExMjYwMDc5NH0.wqbYydxrhvTK8Iu3rLkxebsk_bfkcfZ66vfmb92Abys'; // ← paste yours
 
 // The Supabase JS CDN is loaded by each HTML page. By the time this
 // runs, window.supabase is available.

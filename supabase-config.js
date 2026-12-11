@@ -23,8 +23,8 @@
  */
 
 // ▼▼ PASTE YOUR NEW PROJECT'S TWO VALUES HERE (Supabase > Connect, or Settings > API Keys) ▼▼
-const SUPABASE_URL      = 'https://YOUR-PROJECT-ID.supabase.co';  // Project URL
-const SUPABASE_ANON_KEY = 'sb_publishable_YOUR-KEY';              // Publishable key (never the Secret key)
+const SUPABASE_URL      = 'https://ywvjshdoqnhxlxgrkhxe.supabase.co';  // Project URL
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3dmpzaGRvcW5oeGx4Z3JraHhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMjQ3OTQsImV4cCI6MjExMjYwMDc5NH0.wqbYydxrhvTK8Iu3rLkxebsk_bfkcfZ66vfmb92Abys';              // Publishable key (never the Secret key)
 // ▲▲ ─────────────────────────────────────────────────────────────────────────────── ▲▲
 
 if (SUPABASE_URL.includes('YOUR-PROJECT-ID') || SUPABASE_ANON_KEY.includes('YOUR-KEY')) {

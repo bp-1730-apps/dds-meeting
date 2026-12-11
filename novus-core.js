@@ -783,7 +783,7 @@ window.NovusCore = (() => {
       urgency:   ['On time', 'Due this week', 'Overdue'],
       why:       'The Needs Action table keeps every item ever created — open and completed — forever. After months of use this table can have hundreds of rows, slowing down the overlay. Announcements and play call items accumulate similarly.',
       steps: [
-        { label: 'Go to Supabase → SQL Editor', code: null, note: 'Open app.supabase.com → project easfrwilbxypcdooawtt → SQL Editor.' },
+        { label: 'Go to Supabase → SQL Editor', code: null, note: 'Open app.supabase.com → your project → SQL Editor.' },
         { label: 'Check row counts', code: "SELECT 'announcements' AS tbl, COUNT(*) AS rows FROM announcements\nUNION ALL SELECT 'needs_action', COUNT(*) FROM needs_action\nUNION ALL SELECT 'rules',        COUNT(*) FROM rules\nUNION ALL SELECT 'play_call',    COUNT(*) FROM play_call;", note: 'If needs_action exceeds 200 rows or announcements exceeds 100, run the cleanup below.' },
         { label: 'Archive old completed action items', code: "DELETE FROM needs_action\nWHERE (completed_date IS NOT NULL AND completed_date != '')\n  AND completed_date::date < CURRENT_DATE - INTERVAL '90 days';", note: 'Removes completed items older than 90 days.' },
         { label: 'Archive old announcements', code: "DELETE FROM announcements\nWHERE created_at < NOW() - INTERVAL '6 months';", note: 'Removes announcements older than 6 months.' },

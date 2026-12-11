@@ -35,6 +35,7 @@ window.NovusSettings = (function () {
       { href: 'play-call.html',            label: 'Play Call',      visible: true  },
       { href: 'needs-action.html',         label: 'Needs Action',   visible: false },
       { href: 'weekly-staff-meeting.html', label: 'Staff Meeting',  visible: false },
+      { href: 'lean-initiatives.html',     label: 'Lean Initiatives', visible: false },
     ],
     landingPage:      'hub.html',  // first page after login
     mobileMenu:       true,        // menu button when the tabs don't fit (≤1024 px)
@@ -102,7 +103,15 @@ window.NovusSettings = (function () {
   }
 
   // ── Current values ────────────────────────────────────────────────────────
-  let plant  = Object.assign(copy(PLANT_DEFAULTS),  readJSON(plantKey()));
+  // A tab list saved before a new page existed won't have that page in it:
+  // add any missing pages to the end, hidden.
+  function addMissingTabs(p) {
+    const have = (p.navTabs || []).map(t => t.href);
+    PLANT_DEFAULTS.navTabs.forEach(t => { if (!have.includes(t.href)) p.navTabs.push(Object.assign({}, t, { visible: false })); });
+    return p;
+  }
+
+  let plant  = addMissingTabs(Object.assign(copy(PLANT_DEFAULTS),  readJSON(plantKey())));
   let device = Object.assign(copy(DEVICE_DEFAULTS), readJSON(DEVICE_KEY));
   const listeners = [];
 
@@ -115,7 +124,7 @@ window.NovusSettings = (function () {
     try {
       const { data, error } = await window.NovusDB.appSettings.get(plantId());
       if (error || !data || !data.settings) return;
-      plant = Object.assign(copy(PLANT_DEFAULTS), data.settings);
+      plant = addMissingTabs(Object.assign(copy(PLANT_DEFAULTS), data.settings));
       writeJSON(plantKey(), data.settings);
       apply();
     } catch (e) {

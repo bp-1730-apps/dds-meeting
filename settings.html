@@ -112,6 +112,19 @@
     .st-users th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); padding: 8px; border-bottom: 1px solid var(--border-2); }
     .st-users td { padding: 6px 8px; border-bottom: 1px solid var(--border); color: var(--text-1); }
     .st-users input, .st-users select { font: inherit; font-size: .88rem; padding: 6px 8px; border: 1px solid var(--border-2); border-radius: 7px; background: var(--surface-2); color: var(--text-1); width: 100%; min-height: 36px; }
+    .us-h3 { font-size: .9rem; font-weight: 800; color: var(--text-1); margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+    .us-count { font-size: .7rem; font-weight: 800; color: #fff; background: #dc2626; border-radius: 10px; padding: 1px 8px; }
+    .us-count:empty { display: none; }
+    .us-req { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid #fde68a; background: #fffbeb; border-radius: 10px; margin-bottom: 6px; }
+    .us-req-who { flex: 1; min-width: 200px; font-size: .88rem; color: #1d1d1f; }
+    .us-req-who small { display: block; color: #6e6e73; font-size: .75rem; }
+    .us-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .st-users .us-actions { flex-wrap: nowrap; }
+    .st-users select { min-width: 170px; }
+    .st-btn-sm { min-height: 34px; padding: 0 10px; font-size: .78rem; }
+    .st-btn-ok { background: #16a34a; border-color: #16a34a; color: #fff; }
+    .st-btn-danger { color: var(--red); }
+    .us-owner-tag { font-size: .72rem; font-weight: 800; color: #7c2d12; background: #ffedd5; border-radius: 10px; padding: 2px 8px; }
     .st-denied { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; max-width: 520px; }
     .st-denied h2 { margin: 0 0 8px; color: var(--text-1); }
     .st-denied p { color: var(--text-3); margin: 0 0 16px; }
@@ -396,13 +409,31 @@
       <!-- USERS -->
       <section class="st-card" id="sec-users">
         <h2>Users <span class="st-scope plant">Saves right away</span></h2>
-        <p class="st-note"><b>Add a person:</b> Supabase → Authentication → Users → <b>Add user</b> → <b>Create new user</b>, enter their work email and a temporary password, tick <b>Auto Confirm User</b>. They appear here as a <b>viewer</b>; switch them to admin if they should enter or change data. They can change their password with "Forgot password?" on the login page.<br>
-        <b>Remove a person:</b> delete them in Supabase → Authentication → Users.</p>
-        <div class="st-users-wrap">
-          <table class="st-users">
-            <thead><tr><th>Email</th><th>Name shown in the app</th><th>Role</th></tr></thead>
-            <tbody id="st-users"><tr><td colspan="3" class="st-note">Loading…</td></tr></tbody>
-          </table>
+        <p class="st-note" id="us-not-owner" hidden>Only the owner (<span id="us-owner-name"></span>) manages accounts.</p>
+        <div id="us-owner-tools" hidden>
+          <p class="st-note">People ask for access on the login page ("New here? Request access"). Approve them here; until then they can't see anything.</p>
+
+          <div class="st-row">
+            <label for="us-domain">Who can ask for access<small>Only emails ending in this domain. Leave empty to allow any email.</small></label>
+            <div class="st-ctrl"><span>@</span><input type="text" id="us-domain" placeholder="novusfoods.com" style="max-width:260px"><button class="st-btn" type="button" onclick="saveDomain()">Save</button></div>
+          </div>
+
+          <h3 class="us-h3">Waiting for approval <span class="us-count" id="us-pending-count"></span></h3>
+          <div id="us-pending"></div>
+
+          <h3 class="us-h3">Accounts</h3>
+          <div class="st-users-wrap">
+            <table class="st-users">
+              <thead><tr><th>Name</th><th>Email</th><th>Access</th><th></th></tr></thead>
+              <tbody id="st-users"><tr><td colspan="4" class="st-note">Loading…</td></tr></tbody>
+            </table>
+          </div>
+
+          <h3 class="us-h3">Hand over ownership</h3>
+          <div class="st-row">
+            <label for="us-transfer">New owner<small>For when someone else takes over the app. You become an admin.</small></label>
+            <div class="st-ctrl"><select id="us-transfer"></select><button class="st-btn" type="button" onclick="transferOwner()">Transfer</button></div>
+          </div>
         </div>
       </section>
 
@@ -704,42 +735,136 @@ function renderAll() {
   renderStatusExample();
 }
 
-// ── Users: role and display name, saved immediately ───────────────────────
-async function loadUsers() {
-  const body = document.getElementById('st-users');
-  const { data, error } = await NovusDB.users.list();
-  body.innerHTML = '';
-  if (error || !data) { body.appendChild(rowMsg('Could not load users' + (error ? ': ' + error.message : '') + '.')); return; }
-  const me = (NovusCore.getUser() || {}).email;
-  data.forEach(u => {
-    const tr = el('tr');
-    tr.appendChild(el('td', {}, u.email));
+// ── Users (owner only; the database refuses anyone else) ──────────────────
+const ROLE_LABELS = { admin: 'Admin (enters data)', viewer: 'Viewer (looks only)', disabled: 'Turned off' };
 
-    const nameTd = el('td'); const name = el('input', { type: 'text', maxlength: '40' });
-    name.value = u.username;
+async function loadUsers() {
+  const owner = NovusCore.isOwner();
+  document.getElementById('us-owner-tools').hidden = !owner;
+  document.getElementById('us-not-owner').hidden = owner;
+  if (!owner) {
+    let who = '';
+    try { const r = await NovusDB.users.ownerContact(); who = r.data || ''; } catch (_) {}
+    document.getElementById('us-not-owner').textContent = 'Only the owner' + (who ? ', ' + who + ',' : '') + ' manages accounts.';
+    return;
+  }
+  const { data, error } = await NovusDB.users.list();
+  if (error || !data) { NovusCore.Toast.error('Could not load accounts' + (error ? ': ' + error.message : '')); return; }
+
+  try { const d = await NovusAuth.signupDomain(); document.getElementById('us-domain').value = d.data || ''; } catch (_) {}
+
+  // Waiting for approval
+  const pending = data.filter(u => u.role === 'pending');
+  document.getElementById('us-pending-count').textContent = pending.length || '';
+  const pbox = document.getElementById('us-pending');
+  pbox.innerHTML = '';
+  if (!pending.length) pbox.appendChild(el('p', { class: 'st-note' }, 'No one is waiting.'));
+  pending.forEach(u => {
+    const row = el('div', { class: 'us-req' });
+    const who = el('div', { class: 'us-req-who' }, u.username);
+    who.appendChild(el('small', {}, u.email + ' · asked ' + new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })));
+    const acts = el('div', { class: 'us-actions' });
+    acts.append(
+      btn('Approve as viewer', 'st-btn-ok', () => setRole(u, 'viewer')),
+      btn('Approve as admin', 'st-btn-ok', () => setRole(u, 'admin')),
+      btn('Reject', 'st-btn-danger', () => removeUser(u, true)));
+    row.append(who, acts);
+    pbox.appendChild(row);
+  });
+
+  // Accounts
+  const body = document.getElementById('st-users');
+  body.innerHTML = '';
+  data.filter(u => u.role !== 'pending').forEach(u => {
+    const tr = el('tr');
+    const nameTd = el('td');
+    const name = el('input', { type: 'text', maxlength: '40' }); name.value = u.username;
     name.onchange = async () => {
-      const v = name.value.trim();
-      if (!v) { name.value = u.username; return; }
+      const v = name.value.trim(); if (!v) { name.value = u.username; return; }
       const { error } = await NovusDB.users.update(u.id, { username: v });
       if (error) { NovusCore.Toast.error('Not saved: ' + error.message); name.value = u.username; return; }
       u.username = v; NovusCore.Toast.success('Name saved');
     };
-    nameTd.appendChild(name); tr.appendChild(nameTd);
+    nameTd.appendChild(name);
+    tr.append(nameTd, el('td', {}, u.email));
 
-    const roleTd = el('td'); const role = el('select');
-    [['admin', 'Admin — can enter and change'], ['viewer', 'Viewer — read only']].forEach(([v, t]) => role.appendChild(new Option(t, v)));
-    role.value = u.role;
-    if (u.email === me) { role.disabled = true; role.title = 'You can\'t change your own role. Ask another admin.'; }
-    role.onchange = async () => {
-      const { error } = await NovusDB.users.update(u.id, { role: role.value });
-      if (error) { NovusCore.Toast.error('Not saved: ' + error.message); role.value = u.role; return; }
-      u.role = role.value; NovusCore.Toast.success(u.email + ' is now ' + (u.role === 'admin' ? 'an admin' : 'a viewer'));
-    };
-    roleTd.appendChild(role); tr.appendChild(roleTd);
+    const roleTd = el('td');
+    if (u.role === 'owner') {
+      roleTd.appendChild(el('span', { class: 'us-owner-tag' }, 'Owner (you)'));
+    } else {
+      const sel = el('select');
+      Object.keys(ROLE_LABELS).forEach(r => sel.appendChild(new Option(ROLE_LABELS[r], r)));
+      sel.value = u.role;
+      sel.onchange = () => setRole(u, sel.value, sel);
+      roleTd.appendChild(sel);
+    }
+    tr.appendChild(roleTd);
+
+    const act = el('td');
+    if (u.role !== 'owner') {
+      const acts = el('div', { class: 'us-actions' });
+      acts.append(btn('Reset password', '', () => resetPassword(u)), btn('Remove', 'st-btn-danger', () => removeUser(u, false)));
+      act.appendChild(acts);
+    }
+    tr.appendChild(act);
     body.appendChild(tr);
   });
+
+  // Transfer list: approved accounts other than the owner
+  const sel = document.getElementById('us-transfer');
+  sel.innerHTML = '';
+  sel.appendChild(new Option('Choose a person…', ''));
+  data.filter(u => u.role === 'admin' || u.role === 'viewer').forEach(u => sel.appendChild(new Option(u.username + ' — ' + u.email, u.id)));
 }
-function rowMsg(text) { const tr = el('tr'); const td = el('td', { colspan: '3', class: 'st-note' }, text); tr.appendChild(td); return tr; }
+
+function btn(text, cls, onclick) {
+  const b = el('button', { type: 'button', class: 'st-btn st-btn-sm ' + cls }, text);
+  b.onclick = onclick;
+  return b;
+}
+
+async function setRole(u, role, sel) {
+  const { error } = await NovusDB.users.update(u.id, { role });
+  if (error) { NovusCore.Toast.error('Not saved: ' + error.message); if (sel) sel.value = u.role; return; }
+  NovusCore.Toast.success(u.username + ': ' + ROLE_LABELS[role]);
+  loadUsers();
+}
+
+async function resetPassword(u) {
+  const pw = prompt('New temporary password for ' + u.username + ' (at least 10 characters).\nTell them in person; they can change it under ··· → My account.');
+  if (pw === null) return;
+  if (pw.length < 10) { NovusCore.Toast.error('Use at least 10 characters.'); return; }
+  const { error } = await NovusDB.users.setPassword(u.id, pw);
+  if (error) { NovusCore.Toast.error('Not changed: ' + error.message); return; }
+  NovusCore.Toast.success('Password reset for ' + u.username);
+}
+
+async function removeUser(u, isRequest) {
+  const q = isRequest ? 'Reject the request from ' + u.email + '?' : 'Remove ' + u.username + ' (' + u.email + ') completely? Their entries stay; the account is deleted.';
+  if (!confirm(q)) return;
+  const { error } = await NovusDB.users.remove(u.id);
+  if (error) { NovusCore.Toast.error('Not removed: ' + error.message); return; }
+  NovusCore.Toast.success(isRequest ? 'Request rejected' : u.username + ' removed');
+  loadUsers();
+}
+
+async function saveDomain() {
+  const d = document.getElementById('us-domain').value.trim().replace(/^@/, '');
+  const { error } = await NovusDB.users.setSignupDomain(d);
+  if (error) { NovusCore.Toast.error('Not saved: ' + error.message); return; }
+  NovusCore.Toast.success(d ? 'Only @' + d.toLowerCase() + ' emails can ask for access' : 'Any email can ask for access');
+}
+
+async function transferOwner() {
+  const sel = document.getElementById('us-transfer');
+  if (!sel.value) return;
+  const name = sel.options[sel.selectedIndex].text;
+  if (!confirm('Make ' + name + ' the owner? You become an admin and can no longer manage accounts.')) return;
+  const { error } = await NovusDB.users.transferOwnership(sel.value);
+  if (error) { NovusCore.Toast.error('Not transferred: ' + error.message); return; }
+  NovusCore.Toast.success('Ownership transferred');
+  setTimeout(() => location.reload(), 800);
+}
 
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -758,8 +883,9 @@ window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); 
   wireSimpleFields();
   wirePeople();
   showUpdated();
-  loadUsers();
+  await loadUsers();
   document.getElementById('st-layout').hidden = false;
+  if (location.hash) { const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
 })();
 </script>
 </body>

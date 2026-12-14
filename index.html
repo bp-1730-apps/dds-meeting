@@ -424,40 +424,62 @@
   <div class="login-panel">
     <div class="login-card">
       <div class="login-eyebrow">Secure Access</div>
-      <div class="login-greeting">Welcome back.</div>
-      <div class="login-sub">Sign in with your Plant 1730 account.</div>
+      <div class="login-greeting" id="greeting">Welcome back.</div>
+      <div class="login-sub" id="login-sub">Sign in with your Plant 1730 account.</div>
 
       <div class="error-msg" id="error-msg">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         <span id="error-text">Invalid credentials.</span>
       </div>
+      <div class="ok-msg" id="ok-msg" hidden></div>
 
-      <div class="form-input-wrap">
-        <label for="username">Work email</label>
-        <input class="form-input" id="username" type="email"
-          autocomplete="username" spellcheck="false"
-          autocapitalize="none" placeholder="name@novusfoods.com"/>
-      </div>
-      <div class="form-input-wrap">
-        <label for="password">Password</label>
-        <input class="form-input" id="password" type="password"
-          autocomplete="current-password" placeholder="••••••••"/>
-      </div>
-
-      <button class="btn-login" id="btn-login" onclick="handleLogin()">
-        <div class="btn-spin"></div>
-        <span class="btn-text">Sign In</span>
-      </button>
-      <button type="button" class="link-btn" id="btn-forgot" onclick="forgotPassword()">Forgot password?</button>
-
-      <!-- Shown when someone opens the link from a password-reset email -->
-      <div id="newpw-box" hidden>
-        <div class="form-input-wrap" style="margin-top:14px">
-          <label for="newpw">New password (at least 10 characters)</label>
-          <input class="form-input" id="newpw" type="password" autocomplete="new-password"/>
+      <!-- SIGN IN -->
+      <form id="signin-form" onsubmit="handleLogin(event)" novalidate>
+        <div class="form-input-wrap">
+          <label for="username">Work email</label>
+          <input class="form-input" id="username" type="email" autocomplete="username"
+            spellcheck="false" autocapitalize="none" placeholder="name@novusfoods.com"/>
         </div>
-        <button class="btn-login" type="button" onclick="saveNewPassword()"><span class="btn-text">Save new password</span></button>
-      </div>
+        <div class="form-input-wrap">
+          <label for="password">Password</label>
+          <input class="form-input" id="password" type="password" autocomplete="current-password" placeholder="••••••••"/>
+        </div>
+        <button class="btn-login" id="btn-login" type="submit">
+          <div class="btn-spin"></div>
+          <span class="btn-text">Sign In</span>
+        </button>
+        <div class="login-links">
+          <button type="button" class="link-btn" onclick="showMode('request')">New here? Request access</button>
+          <button type="button" class="link-btn" onclick="forgotPassword()">Forgot password?</button>
+        </div>
+      </form>
+
+      <!-- REQUEST ACCESS -->
+      <form id="request-form" onsubmit="handleRequest(event)" novalidate hidden>
+        <div class="form-input-wrap">
+          <label for="req-name">Your name</label>
+          <input class="form-input" id="req-name" type="text" autocomplete="name" maxlength="40" placeholder="First and last name"/>
+        </div>
+        <div class="form-input-wrap">
+          <label for="req-email">Work email</label>
+          <input class="form-input" id="req-email" type="email" autocomplete="email" spellcheck="false" autocapitalize="none" placeholder="name@novusfoods.com"/>
+        </div>
+        <div class="form-input-wrap">
+          <label for="req-pw">Choose a password (at least 10 characters)</label>
+          <input class="form-input" id="req-pw" type="password" autocomplete="new-password"/>
+        </div>
+        <div class="form-input-wrap">
+          <label for="req-pw2">Type it again</label>
+          <input class="form-input" id="req-pw2" type="password" autocomplete="new-password"/>
+        </div>
+        <button class="btn-login" id="btn-request" type="submit">
+          <div class="btn-spin"></div>
+          <span class="btn-text">Request access</span>
+        </button>
+        <div class="login-links">
+          <button type="button" class="link-btn" onclick="showMode('signin')">Already have an account? Sign in</button>
+        </div>
+      </form>
 
       <div class="divider-row">
         <div class="divider-line"></div>
@@ -467,13 +489,13 @@
 
       <div class="role-hint">
         <span class="role-hint-label">Roles:</span>
-        <span class="role-badge role-admin">Admin — post &amp; edit</span>
+        <span class="role-badge role-admin">Admin — enter &amp; edit</span>
         <span class="role-badge role-viewer">Viewer — read only</span>
       </div>
 
       <div class="login-footer">
         Plant 1730 internal tool. Authorized personnel only.<br>
-        Need an account or a different role? Ask a Plant 1730 admin.
+        New accounts are approved by the Plant 1730 owner.
       </div>
     </div>
   </div>
@@ -491,96 +513,134 @@
     return 'hub.html';
   }
 
-  const usernameEl = document.getElementById('username');
-  const passwordEl = document.getElementById('password');
-  const btnEl      = document.getElementById('btn-login');
-  const errorEl    = document.getElementById('error-msg');
-  const errorText  = document.getElementById('error-text');
-  let recovering   = !!window.__NOVUS_RECOVERY;   // opened from a password-reset email
-  if (recovering) {
-    document.getElementById('newpw-box').hidden = false;
-    document.querySelector('.login-sub').textContent = 'Choose a new password.';
-  }
+  const errorEl   = document.getElementById('error-msg');
+  const errorText = document.getElementById('error-text');
+  const okEl      = document.getElementById('ok-msg');
+  let domain = '';   // allowed email domain for requests ('' = any)
 
-  /* Already signed in (Supabase remembers the sign-in)? Go straight in. */
-  (async function () {
-    const session = await NovusAuth.session();
-    if (session && !recovering) {
-      const r = await NovusAuth.cacheProfile(session.user);
-      if (r.user) window.location.replace(landingPage());
-    }
-  })();
-
-  /* Coming back from a password-reset email: ask for the new password */
-  NovusAuth.onChange(event => {
-    if (event === 'PASSWORD_RECOVERY') {
-      recovering = true;
-      document.getElementById('newpw-box').hidden = false;
-      document.getElementById('newpw').focus();
-    }
-  });
-
-  document.addEventListener('keydown', e => { if (e.key === 'Enter' && !recovering) handleLogin(); });
-  [usernameEl, passwordEl].forEach(el => el.addEventListener('input', () => {
-    errorEl.classList.remove('visible');
-    el.classList.remove('err');
-  }));
-
-  function showError(msg, keepPassword) {
+  function showError(msg) {
+    okEl.hidden = true;
     errorText.textContent = msg;
     errorEl.classList.add('visible');
     errorEl.style.animation = 'none';
     requestAnimationFrame(() => { errorEl.style.animation = 'novus-shake 350ms cubic-bezier(0.25,1,0.5,1)'; });
-    if (!keepPassword) { passwordEl.value = ''; passwordEl.focus(); }
+  }
+  function showOk(msg) { errorEl.classList.remove('visible'); okEl.textContent = msg; okEl.hidden = false; }
+  function clearMsgs() { errorEl.classList.remove('visible'); okEl.hidden = true; }
+
+  function busy(btn, on, label) {
+    btn.disabled = on;
+    btn.classList.toggle('loading', on);
+    btn.querySelector('.btn-text').textContent = label;
   }
 
-  function busy(on, label) {
-    btnEl.disabled = on;
-    btnEl.classList.toggle('loading', on);
-    btnEl.querySelector('.btn-text').textContent = label || 'Sign In';
+  function showMode(mode) {
+    clearMsgs();
+    const req = mode === 'request';
+    document.getElementById('signin-form').hidden = req;
+    document.getElementById('request-form').hidden = !req;
+    document.getElementById('greeting').textContent = req ? 'Request access.' : 'Welcome back.';
+    document.getElementById('login-sub').textContent = req
+      ? 'Fill this in once. You can sign in after the owner approves you.' + (domain ? ' Use your @' + domain + ' email.' : '')
+      : 'Sign in with your Plant 1730 account.';
+    (req ? document.getElementById('req-name') : document.getElementById('username')).focus();
   }
 
-  async function handleLogin() {
-    const email = usernameEl.value.trim().toLowerCase();
-    const password = passwordEl.value;
-    errorEl.classList.remove('visible');
-    if (!email || !password) { showError('Please enter your email and password.', true); return; }
-    busy(true, 'Signing in…');
-    const { user, error } = await NovusAuth.signIn(email, password);
-    if (error) {
-      busy(false);
-      [usernameEl, passwordEl].forEach(el => el.classList.add('err'));
-      showError(/invalid/i.test(error.message) ? 'Wrong email or password.' : 'Could not sign in: ' + error.message);
+  /* What a signed-in account may do; pending/disabled accounts are signed out again */
+  async function enterIfAllowed(user) {
+    if (user.role === 'pending') {
+      await NovusAuth.signOut(); sessionStorage.clear();
+      showOk('Your request is waiting for approval. You can sign in once the Plant 1730 owner approves it.');
+      return;
+    }
+    if (user.role === 'disabled') {
+      await NovusAuth.signOut(); sessionStorage.clear();
+      showError('This account has been turned off. Ask the Plant 1730 owner if you need access.');
       return;
     }
     window.location.href = landingPage();
   }
 
-  async function forgotPassword() {
-    const email = usernameEl.value.trim().toLowerCase();
-    if (!email) { showError('Type your email above first, then click "Forgot password?".', true); usernameEl.focus(); return; }
-    const { error } = await NovusAuth.sendReset(email);
-    if (error) { showError('Could not send the email: ' + error.message, true); return; }
-    errorText.textContent = 'If that email has an account, a reset link is on its way. Check your inbox.';
-    errorEl.classList.add('visible');
+  /* Already signed in (Supabase remembers the sign-in)? Go straight in. */
+  (async function () {
+    try {
+      const { data } = await NovusAuth.signupDomain();
+      domain = data || '';
+      if (domain) document.getElementById('req-email').placeholder = 'name@' + domain;
+    } catch (_) {}
+    const session = await NovusAuth.session();
+    if (session) {
+      const r = await NovusAuth.cacheProfile(session.user);
+      if (r.user && ['owner', 'admin', 'viewer'].includes(r.user.role)) window.location.replace(landingPage());
+    }
+  })();
+
+  async function handleLogin(evt) {
+    evt.preventDefault();
+    clearMsgs();
+    const email = document.getElementById('username').value.trim().toLowerCase();
+    const pwEl = document.getElementById('password');
+    if (!email || !pwEl.value) { showError('Please enter your email and password.'); return; }
+    const btn = document.getElementById('btn-login');
+    busy(btn, true, 'Signing in…');
+    const { user, error } = await NovusAuth.signIn(email, pwEl.value);
+    busy(btn, false, 'Sign In');
+    if (error) {
+      pwEl.value = ''; pwEl.focus();
+      showError(/invalid/i.test(error.message) ? 'Wrong email or password.' : 'Could not sign in: ' + error.message);
+      return;
+    }
+    enterIfAllowed(user);
   }
 
-  async function saveNewPassword() {
-    const pw = document.getElementById('newpw').value;
-    if (pw.length < 10) { showError('Use at least 10 characters.', true); return; }
-    const { error } = await NovusAuth.setPassword(pw);
-    if (error) { showError('Not saved: ' + error.message, true); return; }
-    const session = await NovusAuth.session();
-    if (session) await NovusAuth.cacheProfile(session.user);
-    history.replaceState(null, '', location.pathname);
-    window.location.href = landingPage();
+  async function handleRequest(evt) {
+    evt.preventDefault();
+    clearMsgs();
+    const name  = document.getElementById('req-name').value.trim();
+    const email = document.getElementById('req-email').value.trim().toLowerCase();
+    const pw    = document.getElementById('req-pw').value;
+    const pw2   = document.getElementById('req-pw2').value;
+    if (!name || !email || !pw) { showError('Please fill in every box.'); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showError('That doesn\'t look like an email address.'); return; }
+    if (domain && !email.endsWith('@' + domain)) { showError('Use your @' + domain + ' email address.'); return; }
+    if (pw.length < 10) { showError('Choose a password with at least 10 characters.'); return; }
+    if (pw !== pw2) { showError('The two passwords don\'t match.'); return; }
+
+    const btn = document.getElementById('btn-request');
+    busy(btn, true, 'Sending…');
+    const { data, error } = await NovusAuth.signUp(name, email, pw);
+    busy(btn, false, 'Request access');
+    if (error) {
+      if (/registered|exists/i.test(error.message)) showError('That email already has an account. Sign in instead, or ask the owner to reset the password.');
+      else if (/database error/i.test(error.message)) showError(domain ? 'Use your @' + domain + ' email address.' : 'That email can\'t be used. Ask the Plant 1730 owner.');
+      else showError('Could not send the request: ' + error.message);
+      return;
+    }
+    // The very first account becomes the owner and can go straight in
+    if (data && data.session) {
+      const r = await NovusAuth.cacheProfile(data.user);
+      if (r.user && r.user.role === 'owner') { window.location.href = landingPage(); return; }
+    }
+    await NovusAuth.signOut();
+    sessionStorage.clear();
+    document.getElementById('request-form').reset();
+    showMode('signin');
+    document.getElementById('username').value = email;
+    showOk('Request sent. The Plant 1730 owner will approve it — then sign in here with that email and password.');
+  }
+
+  function forgotPassword() {
+    showOk('Ask the Plant 1730 owner to reset it: they set a temporary password in Settings → Users, and you change it under ··· → My account.');
   }
 </script>
 
 <style>
   [hidden] { display: none !important; }
-  .link-btn { display: block; margin: 10px auto 0; background: none; border: 0; color: var(--text-3, #6e6e73);
+  .login-links { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .link-btn { background: none; border: 0; padding: 4px 0; color: #6e6e73;
     font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; text-decoration: underline; }
+  .ok-msg { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 10px;
+    padding: 10px 14px; font-size: .82rem; font-weight: 600; line-height: 1.45; margin-bottom: 16px; }
   @keyframes novus-shake {
     0%,100% { transform: translateX(0); }
     20%     { transform: translateX(-6px); }

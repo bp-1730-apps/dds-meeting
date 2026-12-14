@@ -7,7 +7,8 @@ Hosted free on GitHub Pages; data comes from Supabase, Power Automate and L2L.
 
 | Page | File | What it's for |
 |---|---|---|
-| Login | `index.html` | Email + password (Supabase accounts), forgot-password link |
+| Login | `index.html` | Sign in, or request an account (the owner approves it) |
+| My account | `account.html` | Change your own name and password |
 | Hub | `hub.html` | Start page; opens the DDS |
 | Announcements | `dds-announcements.html` | DDS announcement cards |
 | Dashboard | `dds-dashboard.html` | Department metrics, OEE, Code Reds, status bar |
@@ -17,94 +18,102 @@ Hosted free on GitHub Pages; data comes from Supabase, Power Automate and L2L.
 | Needs Action | `needs-action.html` | Open action items |
 | Weekly Staff Meeting | `weekly-staff-meeting.html` | Department updates and lean ideas |
 | Lean Initiatives | `lean-initiatives.html` | Every lean idea across departments, with savings totals |
-| Settings (admins) | `settings.html` | Layout, tabs, status rules, banner, kiosk/TV mode and more |
+| Settings (admins) | `settings.html` | Layout, tabs, status rules, banner, kiosk/TV mode; Users (owner) |
 
 Shared files every page loads: `novus-styles.css`, `novus-core.js`, `novus-settings.js`,
 `novus-interactions.js`, `supabase-config.js`.
 
-## Setup (all in the browser, about 30 minutes)
+## Setup (all in the browser, about 30 minutes, once)
 
-### 1. Supabase — turn off public sign-ups
-**Authentication → Sign In / Providers** → turn **off** "Allow new users to sign up".
-Now only accounts you create can sign in.
+### 1. Supabase — sign-in settings
+**Authentication → Sign In / Providers → Email**:
+- **Allow new users to sign up** → **on** (people request access from the login page)
+- **Confirm email** → **off** (Supabase's built-in email only reaches your own Supabase
+  team, so confirmation emails would never arrive; your approval is the gate instead)
 
-### 2. Supabase — create your own account first
-**Authentication → Users → Add user → Create new user**: your work email, a strong password
-(12+ characters), tick **Auto Confirm User**. The first account becomes the admin.
+### 2. Supabase — build the database (put your email in first)
+1. Open `supabase_full_setup.sql` in Notepad. In section 0 near the top, change
+   `YOUR-EMAIL@novusfoods.com` (the line marked `◀◀ EDIT THIS`) to **your** work email.
+   Only that email can ever become the owner, and only emails with the same ending
+   (e.g. `@novusfoods.com`) can ask for access.
+2. **SQL Editor → New query** → paste the whole file → **Run**.
+3. The results panel should list **17** tables.
 
-### 3. Supabase — build the database
-1. **SQL Editor → New query** → paste all of `supabase_full_setup.sql` → **Run**.
-2. The results panel should list **16** tables.
-3. Check: **Table Editor → profiles** shows your email with role `admin`.
-
-### 4. Supabase — copy three values
-**Connect** (top of the project) or **Project Settings → API Keys**:
+### 3. Put the Project URL and Publishable key into `supabase-config.js`
+In Supabase: **Connect** (top of the project) or **Project Settings → API Keys**:
 - **Project URL** — like `https://abcdxyz.supabase.co`
-- **Publishable key** — starts with `sb_publishable_` (goes in the website)
-- **Secret key** — starts with `sb_secret_` (goes ONLY in GitHub Secrets, step 7 — never in a file)
+- **Publishable key** — starts with `sb_publishable_`
 
-### 5. Put the URL and Publishable key into `supabase-config.js`
-Before uploading, open `supabase-config.js` in Notepad. Near the top, replace
-`https://YOUR-PROJECT-ID.supabase.co` and `sb_publishable_YOUR-KEY` with your values.
-Keep the quote marks. Save.
+Open `supabase-config.js` in Notepad, replace `https://YOUR-PROJECT-ID.supabase.co` and
+`sb_publishable_YOUR-KEY` near the top (keep the quote marks), save.
 
-### 6. Upload everything to GitHub
-1. Open the repo on github.com (branch **main**) → **Add file → Upload files**.
-2. Open this unzipped folder, select **everything inside it** (Ctrl+A, including the
-   `.github` folder) and drag it onto the page.
-   Drag the contents, not the folder itself.
-3. Commit message `Secure Ops Hub update` → **Commit changes**.
+### 4. Upload everything to GitHub
+Repo on github.com (branch **main**) → **Add file → Upload files** → select **everything inside**
+this unzipped folder (Ctrl+A, including `.github`) → drag onto the page → **Commit changes**.
 
-### 7. GitHub — secrets for the L2L sync
-Repo **Settings → Secrets and variables → Actions → New repository secret**, add:
+### 5. Create your owner account
+Once **Actions** shows a green tick for **pages build and deployment**: open the site →
+**Ctrl+Shift+R** → **New here? Request access** → your name, **the email from step 2**, a strong
+password. You become the owner and go straight in.
+Check: Supabase → **Table Editor → profiles** shows you with role `owner`.
+(If someone else requested access first, they're simply waiting for your approval.)
+
+### 6. GitHub — secrets for the L2L sync
+Repo **Settings → Secrets and variables → Actions → New repository secret**:
 - `SUPABASE_URL` = your Project URL
-- `SUPABASE_SECRET_KEY` = your Secret key
-- `L2L_API_KEY` = a **new** L2L key (the old one was public in `config.py` — create a new
-  one in L2L and disable the old one). If `L2L_API_KEY` already exists, click it → **Update**.
+- `SUPABASE_SECRET_KEY` = Supabase **Secret key** (`sb_secret_...`) — only ever here, never in a file
+- `L2L_API_KEY` = a **new** L2L key (the old one was public in `config.py`; disable it in L2L)
 
-Then **Actions → Sync L2L data → Run workflow**, with start date `2026-09-01` and end date
-today, to load the L2L history into Supabase (takes a few minutes). After that it runs
-by itself every 3 hours.
+Then **Actions → Sync L2L data → Run workflow** with start date `2026-09-01` and end date today
+to load the history. After that it runs by itself every 3 hours.
 
-### 8. Delete old files from the repo
-Uploading never deletes. For each file: open it on github.com → **···** → **Delete file** → commit.
-For a folder: open it → **···** → **Delete directory**.
+### 7. Delete old files from the repo
+Uploading never deletes. File: open it → **···** → **Delete file** → commit.
+Folder: open it → **···** → **Delete directory**.
 
-**Must delete** (private or business data that is public on the website):
-- `config.py` — your old L2L API key
-- `l2l-data.json` — OEE, downtime, Code Reds (now in Supabase behind the login)
-- `kpi-data.json` — weekly KPIs (now in Supabase behind the login)
+**Must delete** (private data that is public on the website):
+`config.py` (old L2L key), `l2l-data.json`, `kpi-data.json`
 
-**Should delete** (no longer used, or duplicates):
-- `sharepoint-config.js`, `download`, `weekly_kpi_data.sql`, `app_settings.sql`
-- `l2l-sync.yml` in the top folder only (keep `.github/workflows/l2l-sync.yml`)
-- `README (6).md`, `README (7).md`, `dashboard-data (1).json` … `(7)`, `l2l-data (1).json` … `(6)`
-- every `.pyc` file, the `__pycache__` folder, and the `1710`, `1720`, `1740` folders
+**Should delete** (unused or duplicates):
+`sharepoint-config.js`, `download`, `weekly_kpi_data.sql`, `app_settings.sql`, `l2l-sync.yml` in the
+top folder only (keep `.github/workflows/l2l-sync.yml`), `README (6).md`, `README (7).md`,
+`dashboard-data (1).json` … `(7)`, `l2l-data (1).json` … `(6)`, every `.pyc` file, `__pycache__`,
+and the `1710`, `1720`, `1740` folders.
 
-**Delete later:** `dashboard-data.json` (Power Automate's copy of the Excel data) is still
-public on the website. Once every department enters its numbers on the Data Entry page,
-turn off the Power Automate flow and delete this file. The dashboard keeps working without it.
+**Delete later:** `dashboard-data.json` (Power Automate's Excel copy) is still public. Once every
+department enters on the Data Entry page, turn off the flow and delete it. The dashboard works without it.
 
-### 9. Add everyone else
-**Authentication → Users → Add user → Create new user** for each person (work email,
-temporary password, **Auto Confirm User**). They start as **viewers**. In the app:
-**··· → Settings → Users** → switch anyone who enters or changes data to **Admin**.
-They can set their own password with **Forgot password?** on the login page.
+## Running it day to day (no Supabase needed)
 
-### 10. Check
-1. **Actions** tab: wait for **pages build and deployment** to show a green tick.
-2. Open the site, press **Ctrl+Shift+R**, sign in with your email and password.
-3. Post a test announcement → it appears in Supabase → **Table Editor → announcements**.
-4. Open the site in a private/incognito window without signing in → you land on the login page.
+| What happens | Who does what |
+|---|---|
+| Someone new needs access | They click **New here? Request access** on the login page. You get a reminder when you sign in, and a red count on **··· → Users**. |
+| Approve or reject | **··· → Users → Waiting for approval** → *Approve as viewer*, *Approve as admin* or *Reject*. Until approved they can't see anything. |
+| Change what someone can do | **··· → Users → Accounts** → Access: Admin (enters data) · Viewer (looks only) · Turned off |
+| Someone forgot their password | **··· → Users → Reset password** → give them a temporary one in person; they change it under **··· → My account**. |
+| Someone leaves | **··· → Users → Remove** (their past entries stay, with their name). |
+| You hand the app over | **··· → Users → Hand over ownership** → pick the new owner. You become an admin. |
+| Anyone changes their own name or password | **··· → My account** |
+
+**Roles:** *Owner* (one account — manages accounts, enters data) · *Admin* (enters and changes data) ·
+*Viewer* (looks only) · *Pending* (asked, not approved — sees nothing) · *Turned off* (sees nothing).
+
+**If the owner is locked out** (forgot the password): Supabase → **SQL Editor** → run, with your
+email and a new password:
+```sql
+update auth.users set encrypted_password = extensions.crypt('Your-New-Password-123', extensions.gen_salt('bf'))
+where email = 'you@novusfoods.com';
+```
 
 ## Security — what protects what
 | Risk | Protection |
 |---|---|
-| Passwords visible in the page | Gone. Sign-in is Supabase email + password; passwords are never in any file. |
+| Passwords visible in the page | Gone. Sign-in is Supabase email + password; passwords are stored scrambled by Supabase, never in any file. |
 | Someone changes data without signing in | The database refuses: no sign-in, no access. |
 | A viewer changes data | The database refuses: only admins can write, whatever the page shows. |
 | Someone saves under another person's name | "Entered by" is filled in by the database from the sign-in. |
-| A viewer makes themselves admin | Only admins can change roles; no one can change their own role in Settings. |
+| Someone signs up uninvited | They wait as *pending* and see nothing until the owner approves; only the company email domain can ask. |
+| Someone makes themselves admin or owner | Only the owner changes roles; the owner role passes only through "Hand over ownership". |
 | Typed text running as code on the TV screens | All typed text is shown as plain text. |
 | L2L and KPI numbers on the public website | Stored in Supabase, readable only after sign-in. |
 | Secret keys leaking | The Secret key and L2L key live only in GitHub Secrets. |

@@ -1,8 +1,34 @@
 -- supabase_full_setup.sql — Novus Ops Hub
 -- Builds EVERY table, the login roles, the access rules, the image bucket and
 -- the live-update settings the app uses, in a brand-new Supabase project.
--- Run once: SQL Editor > New query > paste all of this > Run.
+-- Before running: put your email in section 0 just below (one line).
+-- Then: SQL Editor > New query > paste all of this > Run.
 -- Safe to run again: it skips anything that already exists.
+
+-- ═════════════════════════════════════════════════════════════════════════
+-- 0. THE OWNER — edit ONE line below before you click Run
+-- ═════════════════════════════════════════════════════════════════════════
+-- Put YOUR work email between the quotes. Only that email can become the
+-- owner (the one account that approves people and manages accounts), and only
+-- emails with the same ending (e.g. @novusfoods.com) can ask for access.
+-- You can change the allowed ending later in the app: ··· > Users.
+create table if not exists public.access_config (
+  id              integer primary key default 1 check (id = 1),
+  allowed_domain  text not null default '',
+  owner_email     text not null default ''
+);
+alter table public.access_config add column if not exists owner_email text not null default '';
+insert into public.access_config (id) values (1) on conflict (id) do nothing;
+
+update public.access_config set owner_email = lower(trim('YOUR-EMAIL@novusfoods.com'))   -- ◀◀ EDIT THIS
+where id = 1;
+
+-- (no need to change anything below)
+update public.access_config
+   set owner_email = '' where id = 1 and owner_email like 'your-email@%';   -- left unedited
+update public.access_config
+   set allowed_domain = split_part(owner_email, '@', 2)
+ where id = 1 and owner_email <> '' and allowed_domain = '';
 
 -- ═════════════════════════════════════════════════════════════════════════
 -- 1. TABLES
@@ -208,25 +234,54 @@ create table if not exists public.l2l_data (
 );
 create index if not exists l2l_data_date on public.l2l_data (entry_date);
 
--- One row per login account. Created automatically when you add a user in
--- Supabase > Authentication > Users. role: 'admin' (can change things) or
--- 'viewer' (read only).
+-- ── ACCOUNTS ──────────────────────────────────────────────────────────────
+-- One row per login account, created automatically when someone requests
+-- access on the login page (or is added in Supabase > Authentication).
+-- role:
+--   owner    — the one account that manages users (approve, roles, passwords,
+--              remove). The very first account becomes the owner.
+--   admin    — can enter and change data
+--   viewer   — can look, not change
+--   pending  — asked for access, waiting for the owner; sees nothing
+--   disabled — access turned off by the owner; sees nothing
 create table if not exists public.profiles (
   id          uuid primary key references auth.users (id) on delete cascade,
   email       text not null default '',
   username    text not null default '',
-  role        text not null default 'viewer' check (role in ('admin', 'viewer')),
+  role        text not null default 'pending',
   created_at  timestamptz not null default now()
 );
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check
+  check (role in ('owner', 'admin', 'viewer', 'pending', 'disabled'));
+alter table public.profiles alter column role set default 'pending';
+create unique index if not exists profiles_one_owner on public.profiles ((true)) where role = 'owner';
 
--- New login → new profile. The very first account becomes an admin;
--- everyone after starts as a viewer until an admin changes them in Settings.
+
+-- New account → new profile. The owner email (section 0) becomes the owner;
+-- if none was set, the very first account does. Everyone else waits.
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare
+  cfg    access_config%rowtype;
+  email  text := lower(coalesce(new.email, ''));
+  name   text := trim(coalesce(new.raw_user_meta_data ->> 'full_name', ''));
+  role   text := 'pending';
 begin
+  select * into cfg from access_config where id = 1;
+  if not exists (select 1 from profiles where profiles.role = 'owner') then
+    if (cfg.owner_email <> '' and email = cfg.owner_email)
+       or (cfg.owner_email = '' and not exists (select 1 from profiles)) then
+      role := 'owner';
+    end if;
+  end if;
+  if role <> 'owner' and cfg.allowed_domain <> '' and email not like '%@' || cfg.allowed_domain then
+    raise exception 'Only @% email addresses can request access', cfg.allowed_domain;
+  end if;
   insert into profiles (id, email, username, role)
-  values (new.id, coalesce(new.email, ''), split_part(coalesce(new.email, ''), '@', 1),
-          case when exists (select 1 from profiles) then 'viewer' else 'admin' end)
+  values (new.id, email,
+          case when name <> '' then left(name, 40) else split_part(email, '@', 1) end,
+          role)
   on conflict (id) do nothing;
   return new;
 end $$;
@@ -234,23 +289,131 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Accounts that already existed before this script ran get a profile too.
+-- Accounts that existed before this script ran get a profile too.
 insert into public.profiles (id, email, username, role)
-select u.id, coalesce(u.email, ''), split_part(coalesce(u.email, ''), '@', 1), 'viewer'
+select u.id, lower(coalesce(u.email, '')), split_part(coalesce(u.email, ''), '@', 1), 'viewer'
 from auth.users u
 on conflict (id) do nothing;
-update public.profiles set role = 'admin'
-where id = (select id from public.profiles order by created_at limit 1)
-  and not exists (select 1 from public.profiles where role = 'admin');
+-- No owner yet (new project, or upgrading from the admin/viewer version)?
+-- The earliest admin — or else the earliest account — becomes the owner.
+-- If the owner email already has an account, it becomes the owner now.
+update public.profiles set role = 'owner'
+where not exists (select 1 from public.profiles where role = 'owner')
+  and email = (select owner_email from public.access_config where id = 1);
+-- No owner email set? The earliest admin — or else the earliest account — becomes owner.
+update public.profiles set role = 'owner'
+where not exists (select 1 from public.profiles where role = 'owner')
+  and (select owner_email from public.access_config where id = 1) = ''
+  and id = (select id from public.profiles
+            order by (role = 'admin') desc, created_at limit 1);
 
--- Is the signed-in person an admin? / What's their username?
+-- Role checks used by the access rules below
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select role from profiles where id = auth.uid()), '');
+$$;
+create or replace function public.is_member() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.my_role() in ('owner', 'admin', 'viewer');
+$$;
 create or replace function public.is_admin() returns boolean
 language sql stable security definer set search_path = public as $$
-  select exists (select 1 from profiles where id = auth.uid() and role = 'admin');
+  select public.my_role() in ('owner', 'admin');
+$$;
+create or replace function public.is_owner() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.my_role() = 'owner';
 $$;
 create or replace function public.current_username() returns text
 language sql stable security definer set search_path = public as $$
   select coalesce((select username from profiles where id = auth.uid()), '');
+$$;
+
+-- Guard on profile edits:
+--   • anyone can change their own display name, nothing else
+--   • only the owner changes roles; the owner can't demote themselves or
+--     hand out 'owner' this way (use transfer_ownership)
+--   • the Supabase dashboard / SQL editor (no signed-in user) isn't limited
+create or replace function public.guard_profile_edit() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then return new; end if;
+  if new.id <> old.id or new.email <> old.email then
+    raise exception 'Email and id can''t be changed here';
+  end if;
+  if new.role <> old.role then
+    if not is_owner() then raise exception 'Only the owner can change roles'; end if;
+    if old.role = 'owner' then raise exception 'The owner role can only be passed on with "Transfer ownership"'; end if;
+    if new.role = 'owner' then raise exception 'Use "Transfer ownership" to make someone the owner'; end if;
+  end if;
+  if not is_owner() and new.id <> auth.uid() then
+    raise exception 'You can only edit your own profile';
+  end if;
+  return new;
+end $$;
+drop trigger if exists profiles_guard on public.profiles;
+create trigger profiles_guard before update on public.profiles
+  for each row execute function public.guard_profile_edit();
+
+-- ── OWNER TOOLS (Settings > Users) ───────────────────────────────────────
+-- Each checks that the caller is the owner before doing anything.
+
+-- Set a new password for someone (e.g. they forgot theirs). They can change
+-- it themselves afterwards under ··· > My account.
+create or replace function public.admin_set_password(target uuid, new_password text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not is_owner() then raise exception 'Only the owner can reset passwords'; end if;
+  if length(coalesce(new_password, '')) < 10 then raise exception 'Use at least 10 characters'; end if;
+  update auth.users
+     set encrypted_password = extensions.crypt(new_password, extensions.gen_salt('bf')),
+         updated_at = now()
+   where id = target;
+end $$;
+
+-- Remove an account completely (their profile goes with it).
+create or replace function public.admin_delete_user(target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_owner() then raise exception 'Only the owner can remove accounts'; end if;
+  if target = auth.uid() then raise exception 'You can''t remove your own account'; end if;
+  delete from auth.users where id = target;
+end $$;
+
+-- Hand the owner role to someone else (e.g. when you change jobs).
+-- You become an admin.
+create or replace function public.transfer_ownership(target uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_owner() then raise exception 'Only the owner can transfer ownership'; end if;
+  if target = auth.uid() then return; end if;
+  if not exists (select 1 from profiles where id = target and role in ('admin', 'viewer')) then
+    raise exception 'Pick an approved account';
+  end if;
+  alter table profiles disable trigger profiles_guard;
+  update profiles set role = 'admin' where id = auth.uid();
+  update profiles set role = 'owner' where id = target;
+  alter table profiles enable trigger profiles_guard;
+end $$;
+
+-- Which email domain may request access (owner sets it; login page reads it)
+create or replace function public.set_signup_domain(domain text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_owner() then raise exception 'Only the owner can change this'; end if;
+  update access_config set allowed_domain = lower(trim(both '@ ' from coalesce(domain, ''))) where id = 1;
+end $$;
+-- Who to ask: the owner's name and email, for signed-in members only
+create or replace function public.owner_contact() returns text
+language sql stable security definer set search_path = public as $$
+  select case when public.is_member()
+              then (select username || ' (' || email || ')' from profiles where role = 'owner')
+         end;
+$$;
+
+create or replace function public.signup_domain() returns text
+language sql stable security definer set search_path = public as $$
+  select allowed_domain from access_config where id = 1;
 $$;
 
 -- "Entered by" / "updated by" are filled in by the database from the login,
@@ -281,9 +444,10 @@ create trigger dds_highlights_stamp before insert or update on public.dds_highli
 -- ═════════════════════════════════════════════════════════════════════════
 -- 2. ACCESS RULES (row-level security) — enforced by the database itself
 -- ═════════════════════════════════════════════════════════════════════════
--- • Not signed in:  can't read or change anything.
--- • Viewer:         can read everything, change nothing.
--- • Admin:          can read and change everything.
+-- • Not signed in, or pending / disabled: can't read or change anything.
+-- • Viewer:          can read everything, change nothing.
+-- • Admin, owner:    can read and change everything.
+-- • Owner only:      manage accounts (functions above).
 -- • Change log, Weekly KPIs, L2L data: read-only for everyone in the app
 --   (written by the database trigger, the KPI uploader, the GitHub Action).
 
@@ -317,30 +481,43 @@ begin
     'lean_initiatives','lean_dept_state','dds_highlights','dashboard_custom_widgets',
     'startup_actions','app_settings','daily_entries'
   ] loop
-    execute format('create policy "signed in read" on public.%I for select to authenticated using (true)', t);
+    execute format('create policy "signed in read" on public.%I for select to authenticated using (public.is_member())', t);
     execute format('create policy "admin write" on public.%I for all to authenticated using (public.is_admin()) with check (public.is_admin())', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
 
   foreach t in array array['daily_entries_log','weekly_kpi_data','l2l_data'] loop
-    execute format('create policy "signed in read" on public.%I for select to authenticated using (true)', t);
+    execute format('create policy "signed in read" on public.%I for select to authenticated using (public.is_member())', t);
     execute format('grant select on public.%I to authenticated', t);
   end loop;
 end $$;
 
--- Profiles: you can see your own; admins see and edit everyone's (role, username).
+-- Profiles: everyone sees their own; the owner sees and edits everyone's.
+-- (guard_profile_edit above decides which fields may change.)
 drop policy if exists "own or admin read" on public.profiles;
-create policy "own or admin read" on public.profiles for select to authenticated
-  using (id = auth.uid() or public.is_admin());
 drop policy if exists "admin edit" on public.profiles;
-create policy "admin edit" on public.profiles for update to authenticated
-  using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "own or owner read" on public.profiles;
+drop policy if exists "own or owner edit" on public.profiles;
+create policy "own or owner read" on public.profiles for select to authenticated
+  using (id = auth.uid() or public.is_owner());
+create policy "own or owner edit" on public.profiles for update to authenticated
+  using (id = auth.uid() or public.is_owner()) with check (id = auth.uid() or public.is_owner());
 grant select, update (username, role) on public.profiles to authenticated;
+
+alter table public.access_config enable row level security;   -- reached only through the functions
+revoke all on public.access_config from anon, authenticated;
 
 grant usage on schema public to anon, authenticated, service_role;
 grant all on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to service_role;
-grant execute on function public.is_admin(), public.current_username() to authenticated;
+revoke execute on function public.admin_set_password(uuid, text), public.admin_delete_user(uuid),
+  public.transfer_ownership(uuid), public.set_signup_domain(text) from public, anon;
+grant execute on function public.admin_set_password(uuid, text), public.admin_delete_user(uuid),
+  public.transfer_ownership(uuid), public.set_signup_domain(text),
+  public.is_admin(), public.is_member(), public.is_owner(), public.my_role(), public.current_username(),
+  public.owner_contact()
+  to authenticated;
+grant execute on function public.signup_domain() to anon, authenticated;
 
 -- ═════════════════════════════════════════════════════════════════════════
 -- 3. LIVE UPDATES (other open screens refresh when data changes)
@@ -373,7 +550,7 @@ create policy "staff images upload" on storage.objects
   with check (bucket_id = 'staff-meeting-images' and public.is_admin());
 
 -- ═════════════════════════════════════════════════════════════════════════
--- 5. CHECK: lists the 16 tables. Expect 16 rows in the results panel.
+-- 5. CHECK: lists the 17 tables. Expect 17 rows in the results panel.
 -- ═════════════════════════════════════════════════════════════════════════
 select table_name
 from information_schema.tables
@@ -381,5 +558,5 @@ where table_schema = 'public'
   and table_name in ('announcements','rules','needs_action','play_call','weekly_staff_meeting',
                      'lean_initiatives','lean_dept_state','dds_highlights','dashboard_custom_widgets',
                      'startup_actions','weekly_kpi_data','app_settings','daily_entries','daily_entries_log',
-                     'l2l_data','profiles')
+                     'l2l_data','profiles','access_config')
 order by table_name;

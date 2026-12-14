@@ -148,7 +148,7 @@
 
 <script>
   let allActions=[],isAdmin=false,showCompleted=false;
-  function checkAdmin(){try{const u=JSON.parse(sessionStorage.getItem('novus1730_user'));isAdmin=u&&u.role==='admin';}catch(e){isAdmin=false;}if(isAdmin)document.getElementById('main-body').classList.add('is-admin');}
+  function checkAdmin(){try{const u=JSON.parse(sessionStorage.getItem('novus1730_user'));isAdmin=u&&(u.role==='admin'||u.role==='owner');}catch(e){isAdmin=false;}if(isAdmin)document.getElementById('main-body').classList.add('is-admin');}
   function showSync(){document.getElementById('sync-dot').classList.add('on');}
   function hideSync(){setTimeout(()=>document.getElementById('sync-dot').classList.remove('on'),900);}
 

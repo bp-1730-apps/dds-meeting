@@ -209,7 +209,7 @@
   ];
   const THEME_COLORS=['#ffffff','#e0f2fe','#dcfce7','#fef3c7','#fee2e2','#f3e8ff','#ccfbf1','#fce7f3'];
 
-  function checkAdmin(){try{const u=JSON.parse(sessionStorage.getItem('novus1730_user'));return u&&u.role==='admin';}catch(e){return false;}}
+  function checkAdmin(){try{const u=JSON.parse(sessionStorage.getItem('novus1730_user'));return u&&(u.role==='admin'||u.role==='owner');}catch(e){return false;}}
   const isAdmin=checkAdmin();
   if(isAdmin)document.getElementById('main-body').classList.add('is-admin');
 

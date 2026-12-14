@@ -272,28 +272,58 @@ window.NovusSettings = (function () {
     bar.textContent = s.bannerText;   // textContent: typed text can never run as code
   }
 
-  // "Settings" entry for admins, in the ··· menu (or the Hub's top bar)
+  // ··· menu additions (or the Hub's top bar):
+  //   My account — everyone          Settings — admins
+  //   Users (N waiting) — the owner, plus a one-time reminder when people wait
+  const GEAR = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
+  const PERSON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+  const PEOPLE = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+
   function addSettingsLink() {
-    if (!window.NovusCore || !NovusCore.isAdmin()) return;
-    if (document.getElementById('ns-settings-link') || currentPage() === 'settings.html') return;
+    if (!window.NovusCore || document.getElementById('ns-account-link')) return;
+    const links = [{ id: 'ns-account-link', href: 'account.html', icon: PERSON, text: 'My account' }];
+    if (NovusCore.isAdmin()) links.push({ id: 'ns-settings-link', href: 'settings.html', icon: GEAR, text: 'Settings' });
+    if (NovusCore.isOwner()) links.push({ id: 'ns-users-link', href: 'settings.html#sec-users', icon: PEOPLE, text: 'Users' });
+
     const dd = document.getElementById('more-dropdown');
-    const link = document.createElement('a');
-    link.id = 'ns-settings-link';
-    link.href = 'settings.html';
-    if (dd) {
-      link.className = 'sd-item';
-      link.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Settings';
-      const session = dd.querySelector('.sd-item-danger');
-      const divider = session ? session.previousElementSibling && session.previousElementSibling.previousElementSibling : null;
-      dd.insertBefore(link, divider || session || null);
-      return;
-    }
     const topbar = document.querySelector('.hub-topbar');
-    if (topbar) {
-      link.className = 'ns-hub-settings';
-      link.textContent = '⚙ Settings';
-      topbar.appendChild(link);
-    }
+    links.forEach(l => {
+      if (('/' + l.href).endsWith('/' + currentPage()) ) return;   // not a link to this page
+      const a = document.createElement('a');
+      a.id = l.id; a.href = l.href;
+      if (dd) {
+        a.className = 'sd-item';
+        a.innerHTML = l.icon + ' <span>' + l.text + '</span>';
+        const session = dd.querySelector('.sd-item-danger');
+        const divider = session && session.previousElementSibling ? session.previousElementSibling.previousElementSibling : null;
+        dd.insertBefore(a, divider || session || null);
+      } else if (topbar) {
+        a.className = 'ns-hub-settings';
+        a.textContent = l.text;
+        topbar.appendChild(a);
+      }
+    });
+    if (NovusCore.isOwner()) showWaiting();
+  }
+
+  // Owner: how many people are waiting for approval?
+  async function showWaiting() {
+    if (!window.NovusDB || !NovusDB.users) return;
+    try {
+      const { count } = await NovusDB.users.pendingCount();
+      if (!count) return;
+      const link = document.getElementById('ns-users-link');
+      if (link) {
+        const badge = document.createElement('span');
+        badge.className = 'ns-badge';
+        badge.textContent = count + ' waiting';
+        link.appendChild(badge);
+      }
+      if (!sessionStorage.getItem('ns_waiting_shown') && NovusCore.Toast) {
+        sessionStorage.setItem('ns_waiting_shown', '1');
+        NovusCore.Toast.info(count + (count === 1 ? ' person is' : ' people are') + ' waiting for access — ··· → Users');
+      }
+    } catch (_) {}
   }
 
   // Suggest names from the people list when typing an owner
@@ -382,6 +412,7 @@ window.NovusSettings = (function () {
         text-decoration: none; font-weight: 600; font-size: .95rem; }
       #ns-menu-panel a.active { background: var(--green-xll); color: var(--green); }
       @media (max-width: 1024px) { #ns-menu-btn { display: inline-flex; } }
+      .ns-badge { margin-left: 8px; font-size: .68rem; font-weight: 800; color: #fff; background: #dc2626; border-radius: 10px; padding: 1px 7px; }
       .ns-hub-settings { margin-left: 12px; font-size: .8rem; font-weight: 700; color: var(--text-3); text-decoration: none; }
     `;
     const tag = document.createElement('style');

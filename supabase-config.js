@@ -33,10 +33,6 @@ if (SUPABASE_URL.includes('YOUR-PROJECT-ID') || SUPABASE_ANON_KEY.includes('YOUR
 
 // The Supabase JS CDN is loaded by each HTML page. By the time this
 // runs, window.supabase is available.
-// A password-reset link puts "type=recovery" in the address. Note it before
-// the Supabase client reads (and clears) the address.
-window.__NOVUS_RECOVERY = location.hash.includes('type=recovery');
-
 const _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /**
@@ -539,7 +535,8 @@ window.NovusDB.entries = {
 
 // ── Sign-in (Supabase Auth) ───────────────────────────────────────────────
 // Accounts are created in Supabase > Authentication > Users. Each account's
-// role (admin / viewer) lives in the `profiles` table and is enforced by the
+// role (owner / admin / viewer / pending / disabled) lives in the `profiles`
+// table and is enforced by the
 // database: a viewer's browser can't change data even if someone edits the page.
 // The page keeps a small copy of { username, role } in sessionStorage
 // ('novus1730_user') only to decide which buttons to show.
@@ -575,21 +572,40 @@ window.NovusAuth = {
 
   signOut: () => _sb.auth.signOut(),
 
-  /** Email a password-reset link that comes back to the login page */
-  sendReset: (email) =>
-    _sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }),
+  /** Request access: creates the account as 'pending' until the owner approves it */
+  signUp: (fullName, email, password) =>
+    _sb.auth.signUp({ email, password, options: { data: { full_name: fullName } } }),
 
+  /** Which email domain may request access ('' = any). Readable before sign-in. */
+  signupDomain: () => _sb.rpc('signup_domain'),
+
+  /** Change your own password (while signed in) */
   setPassword: (password) => _sb.auth.updateUser({ password }),
 
   onChange: (callback) => _sb.auth.onAuthStateChange(callback),
 };
 
-// ── Users (Settings > Users, admins only) ─────────────────────────────────
+// ── Users (Settings > Users — the owner manages accounts) ─────────────────
+// The database checks every one of these: only the owner can change roles,
+// reset passwords, remove accounts or hand over ownership.
 window.NovusDB.users = {
   list: () =>
     _sb.from('profiles').select('id, email, username, role, created_at').order('created_at'),
+  pendingCount: () =>
+    _sb.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'pending'),
+  me: (id) =>
+    _sb.from('profiles').select('id, email, username, role').eq('id', id).maybeSingle(),
   update: (id, fields) =>
     _sb.from('profiles').update(fields).eq('id', id),
+  setPassword: (id, password) =>
+    _sb.rpc('admin_set_password', { target: id, new_password: password }),
+  remove: (id) =>
+    _sb.rpc('admin_delete_user', { target: id }),
+  transferOwnership: (id) =>
+    _sb.rpc('transfer_ownership', { target: id }),
+  setSignupDomain: (domain) =>
+    _sb.rpc('set_signup_domain', { domain }),
+  ownerContact: () => _sb.rpc('owner_contact'),
 };
 
 // ── L2L numbers (written by the GitHub Action, read by the dashboard) ─────

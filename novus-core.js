@@ -43,7 +43,8 @@ window.NovusCore = (() => {
     // 1. Quick check of the copy kept by the login page (instant, no flash)
     let user = null;
     try { user = JSON.parse(sessionStorage.getItem('novus1730_user')); } catch (_) {}
-    if (!user || user.plant !== '1730') { window.location.replace('index.html'); return; }
+    const MEMBER = ['owner', 'admin', 'viewer'];   // 'pending' and 'disabled' can't use the app
+    if (!user || user.plant !== '1730' || !MEMBER.includes(user.role)) { window.location.replace('index.html'); return; }
 
     // 2. Real check with Supabase: is there still a valid sign-in? Also picks
     //    up a role change an admin made since this person logged in.
@@ -51,7 +52,8 @@ window.NovusCore = (() => {
       NovusAuth.session().then(session => {
         if (!session) { logout(); return; }
         NovusAuth.cacheProfile(session.user).then(r => {
-          if (r && r.user && r.user.role !== user.role) location.reload();
+          if (!r || !r.user || !MEMBER.includes(r.user.role)) { logout(); return; }   // access removed
+          if (r.user.role !== user.role) location.reload();                             // role changed
         });
       }).catch(() => {});
     }
@@ -76,7 +78,7 @@ window.NovusCore = (() => {
    */
   function isAdmin() {
     const u = getUser();
-    return !!(u && u.role === 'admin');
+    return !!(u && (u.role === 'admin' || u.role === 'owner'));
   }
 
   // ── Navigation ────────────────────────────────────────────────────────────
@@ -955,7 +957,13 @@ window.NovusCore = (() => {
     el.addEventListener('animationend', () => { el.style.animation = ''; }, { once: true });
   }
 
-  return { requireAuth, navigateTo, logout, getUser, isAdmin, Toast, WorkbookCache, _bounceCard,
+  // isOwner(): the one account that manages users (Settings > Users)
+  function isOwner() {
+    const u = getUser();
+    return !!(u && u.role === 'owner');
+  }
+
+  return { requireAuth, navigateTo, logout, getUser, isAdmin, isOwner, Toast, WorkbookCache, _bounceCard,
            showCoreValues, hideCoreValues, showRules, hideRules,
            showNeedsAction, hideNeedsAction, showHelp, hideHelp,
            showMaintenance, hideMaintenance,

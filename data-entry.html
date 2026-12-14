@@ -99,6 +99,53 @@
     .de-h-top { font-size: .75rem; color: var(--text-3); font-weight: 700; }
     .de-h-body { color: var(--text-1); margin-top: 2px; }
     .de-muted { color: var(--text-3); }
+    .de-progress { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--ns-radius, 12px); padding: 10px 14px; margin-bottom: 12px; flex-wrap: wrap; }
+    .de-progress-text { font-size: .88rem; color: var(--text-2); }
+    .de-progress-text b { color: var(--text-1); font-size: 1rem; }
+    .de-progress-bar { flex: 1; min-width: 120px; height: 10px; border-radius: 5px; background: var(--surface-3); overflow: hidden; }
+    .de-progress-bar div { height: 100%; background: #16a34a; border-radius: 5px; transition: width .3s; }
+    .de-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -6px 0 14px; }
+    .de-keys { font-size: .74rem; color: var(--text-4); }
+    .de-notes { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-top: 4px; }
+    .de-notes .de-hint { margin-top: 0; }
+    .de-goal { font-size: .74rem; font-weight: 800; }
+    .de-goal.ok { color: #15803d; } .de-goal.bad { color: #b91c1c; }
+    .de-warn { font-size: .76rem; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 0 6px; margin-top: 4px; }
+    .de-warn:empty { display: none; }
+    .de-input .copied { font-style: italic; border-style: dashed; }
+    .de-head-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .de-btn-sm { min-height: 36px; padding: 0 12px; font-size: .8rem; }
+    .de-input .on  { border-color: #16a34a; background: #f0fdf4; }
+    .de-input .off { border-color: #dc2626; background: #fef2f2; }
+    .de-auto.on  { border-color: #16a34a; background: #f0fdf4; color: #14532d; }
+    .de-auto.off { border-color: #dc2626; background: #fef2f2; color: #7f1d1d; }
+    .mm-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 9500; display: flex; align-items: flex-start; justify-content: center; padding: 40px 14px; overflow-y: auto; }
+    .mm-box { background: var(--surface); border-radius: 14px; padding: 20px 22px; width: 100%; max-width: 1060px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+    .mm-small { max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
+    .mm-small h2 { font-size: 1.05rem; margin: 0; color: var(--text-1); }
+    .mm-small label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; font-weight: 700; color: var(--text-2); }
+    .mm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .mm-head h2 { font-size: 1.15rem; font-weight: 800; margin: 0; color: var(--text-1); }
+    .mm-note { font-size: .82rem; color: var(--text-3); margin: 8px 0 12px; }
+    .mm-table-wrap { overflow-x: auto; }
+    .mm-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+    .mm-table th { text-align: left; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); padding: 8px 6px; border-bottom: 1px solid var(--border-2); white-space: nowrap; }
+    .mm-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--text-1); }
+    .mm-off td { opacity: .5; }
+    .mm-off td:first-child { opacity: 1; }
+    .mm-table input, .mm-table select, .mm-add input, .mm-add select, .mm-small input, .mm-small select {
+      font: inherit; font-size: .86rem; color: var(--text-1); background: var(--surface-2); border: 1px solid var(--border-2); border-radius: 7px; padding: 6px 8px; min-height: 36px; box-sizing: border-box; }
+    .mm-table input[type=checkbox] { width: 18px; height: 18px; min-height: 0; accent-color: var(--green); }
+    .mm-name { width: 100%; min-width: 180px; }
+    .mm-tag { font-size: .65rem; font-weight: 800; color: #1e3a8a; background: #dbeafe; border-radius: 8px; padding: 1px 6px; margin-left: 4px; }
+    .mm-target { display: flex; align-items: center; gap: 4px; }
+    .mm-target input { width: 90px; }
+    .mm-muted { color: var(--text-3); font-size: .8rem; }
+    .mm-chip { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; font-weight: 700; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 14px; padding: 3px 4px 3px 9px; margin: 2px 4px 2px 0; white-space: nowrap; }
+    .mm-chip-x { border: 0; background: none; color: #065f46; font-weight: 800; cursor: pointer; padding: 0 4px; }
+    .mm-h3 { font-size: .9rem; font-weight: 800; margin: 18px 0 8px; color: var(--text-1); }
+    .mm-add { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr 1fr auto; gap: 8px; }
+    @media (max-width: 800px) { .mm-add { grid-template-columns: 1fr 1fr; } .mm-add input:first-child { grid-column: 1 / 3; } }
     @media (max-width: 900px) { .de-depts { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 600px) {
       .de-page { padding: 14px 12px 40px; }
@@ -188,15 +235,29 @@
 
   <p class="de-readonly" id="de-readonly" hidden>Your account is view-only, so you can see the numbers but not change them.</p>
 
+  <!-- Progress for the day -->
+  <div class="de-progress">
+    <div class="de-progress-text"><b id="de-prog-count">—</b> <span id="de-prog-label"></span></div>
+    <div class="de-progress-bar"><div id="de-prog-fill"></div></div>
+    <button type="button" class="de-btn de-btn-sm" id="btn-next" onclick="goNext()">Next not entered →</button>
+  </div>
+
   <!-- One button per department, showing what's been entered for the date -->
   <div class="de-depts" id="de-depts"></div>
 
   <section class="de-card" id="de-form-card">
     <div class="de-form-head">
       <h2 id="de-form-title"></h2>
-      <div class="de-parts" id="de-parts"></div>
+      <div class="de-head-right">
+        <div class="de-parts" id="de-parts"></div>
+        <button type="button" class="de-btn de-btn-sm" id="btn-metrics" hidden onclick="openMetrics()">⚙ Metrics</button>
+      </div>
     </div>
     <p class="de-meta" id="de-meta"></p>
+    <div class="de-tools">
+      <button type="button" class="de-btn de-btn-sm" id="btn-copy" onclick="copyLast()" title="Fills only the empty boxes; nothing is saved until you click Save">Copy last values into empty boxes</button>
+      <span class="de-keys">Enter = next box · Ctrl+S = save</span>
+    </div>
     <form id="de-form" onsubmit="save(event)" novalidate>
       <div class="de-fields" id="de-fields"></div>
       <div class="de-actions">
@@ -212,6 +273,62 @@
     <ul class="de-history" id="de-history"><li class="de-muted">Loading…</li></ul>
   </section>
 </main>
+
+<!-- METRIC MANAGER (admins) -->
+<div class="mm-overlay" id="mm" hidden onclick="if(event.target===this)closeMetrics()">
+  <div class="mm-box" role="dialog" aria-labelledby="mm-title">
+    <div class="mm-head">
+      <h2 id="mm-title">Metrics</h2>
+      <button type="button" class="de-btn de-btn-sm" onclick="closeMetrics()">Close</button>
+    </div>
+    <p class="mm-note"><b>On form</b>: untick to hide a metric (numbers already saved are kept). <b>Goal</b>: shown under the box, which turns green or red, and drawn as a dashed line on charts. <b>On the dashboard</b>: <i>+ Add</i> puts the metric on the DDS Dashboard as a number card or a chart; × takes it off.</p>
+    <div class="mm-table-wrap">
+      <table class="mm-table">
+        <thead><tr><th>On form</th><th>Metric (click to rename)</th><th>Type</th><th>Goal</th><th>On the dashboard</th></tr></thead>
+        <tbody id="mm-rows"></tbody>
+      </table>
+    </div>
+
+    <h3 class="mm-h3">Add a metric</h3>
+    <form class="mm-add" onsubmit="addMetric(event)">
+      <input id="mm-name" placeholder="Name, e.g. Foreign Material Findings" maxlength="60" required>
+      <select id="mm-type">
+        <option value="int">Whole number</option><option value="num">Decimal number</option>
+        <option value="pct">Percent</option><option value="money">Dollars</option>
+        <option value="yn">Yes / No</option><option value="text">Text / notes</option>
+      </select>
+      <input id="mm-unit" placeholder="Unit (lb, h, cases…)" maxlength="12">
+      <input id="mm-min" type="number" step="any" placeholder="Lowest allowed">
+      <input id="mm-max" type="number" step="any" placeholder="Highest allowed">
+      <button class="de-btn de-btn-primary" type="submit">Add metric</button>
+    </form>
+    <p class="de-error" id="mm-error"></p>
+  </div>
+</div>
+
+<!-- ADD-TO-DASHBOARD mini form -->
+<div class="mm-overlay" id="aw" hidden onclick="if(event.target===this)closeAddWidget()">
+  <form class="mm-box mm-small" onsubmit="saveWidget(event)">
+    <h2 id="aw-title">Add to dashboard</h2>
+    <label>Show as
+      <select id="aw-type">
+        <option value="metric">Number card</option><option value="line">Line chart</option>
+        <option value="bar">Bar chart</option><option value="area">Area chart</option>
+      </select></label>
+    <label id="aw-part-row">For
+      <select id="aw-part"></select></label>
+    <label>Period (charts)
+      <select id="aw-days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
+    <label>Dashboard panel
+      <select id="aw-panel"></select></label>
+    <label>Title
+      <input id="aw-label" maxlength="60" required></label>
+    <div class="de-actions">
+      <button type="button" class="de-btn" onclick="closeAddWidget()">Cancel</button>
+      <button type="submit" class="de-btn de-btn-primary">Add</button>
+    </div>
+  </form>
+</div>
 
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
@@ -329,6 +446,9 @@ const DEPTS = [
 // STATE
 // ═══════════════════════════════════════════════════════════════════════════
 let dept = DEPTS[0];          // department shown
+let FIELDS = [];              // the metrics on the form right now (built-in + added, minus hidden)
+let DEFS = [];                // metric settings from the database (table metric_defs)
+let WIDGETS = [];             // dashboard widgets (to show and manage per metric)
 let part = '';                // line or site shown ('' for single-form departments)
 let dayEntries = {};          // entries saved for the date, keyed 'Sheet|Part'
 let excelRows = null;         // dashboard-data.json, for "last value" hints
@@ -352,6 +472,132 @@ function setDate(s) {
   document.getElementById('de-date').dataset.current = s;
   loadDay();
 }
+
+// ── Metrics: built-in list + settings saved by admins ─────────────────────
+// A saved setting can rename a built-in metric, give it a target or hide it;
+// it can also add a brand-new metric to a department.
+function defFor(sheet, key) { return DEFS.find(d => d.sheet === sheet && d.key === key); }
+
+function allFieldsOf(d) {   // every metric, hidden ones included
+  const out = d.fields.map(f => {
+    const def = defFor(d.sheet, f.key);
+    return Object.assign({}, f, {
+      builtin: true,
+      label: (def && def.label) || f.label || f.key,
+      active: def ? def.active !== false : true,
+      target: def && def.target != null ? Number(def.target) : null,
+      target_dir: (def && def.target_dir) || 'gte',
+    });
+  });
+  DEFS.filter(x => x.sheet === d.sheet && !x.builtin && !d.fields.some(f => f.key === x.key))
+    .sort((a, b) => a.sort - b.sort)
+    .forEach(x => out.push({
+      key: x.key, label: x.label || x.key, type: x.type, unit: x.unit || undefined,
+      min: x.min_value != null ? Number(x.min_value) : (x.type === 'pct' ? 0 : undefined),
+      max: x.max_value != null ? Number(x.max_value) : (x.type === 'pct' ? 100 : undefined),
+      help: x.help || undefined, custom: true, active: x.active !== false,
+      target: x.target != null ? Number(x.target) : null, target_dir: x.target_dir || 'gte',
+    }));
+  return out;
+}
+function fieldsOf(d) { return allFieldsOf(d).filter(f => f.active); }
+
+// Is a typed value on target? (value in the same units people type, e.g. 97.5)
+function onTarget(f, typed) {
+  if (f.target == null || typed === '' || typed == null || isNaN(Number(typed))) return null;
+  return f.target_dir === 'lte' ? Number(typed) <= f.target : Number(typed) >= f.target;
+}
+function targetText(f) {
+  if (f.target == null) return '';
+  const u = f.type === 'pct' ? '%' : f.type === 'money' ? '' : (f.unit ? ' ' + f.unit : '');
+  return 'Goal: ' + (f.target_dir === 'lte' ? 'at most ' : 'at least ') + (f.type === 'money' ? '$' : '') + f.target.toLocaleString('en-US') + u;
+}
+
+// Last saved value per metric (filled by drawHints), in typed units
+let LAST = {};
+
+// Colors a box green/red against its goal while typing, says it in words,
+// and flags numbers far from last time (likely typos).
+function markTarget(f, input) {
+  const ok = onTarget(f, input.value);
+  input.classList.toggle('on', ok === true);
+  input.classList.toggle('off', ok === false);
+  const row = input.closest('.de-field');
+  if (!row) return;
+  const goal = row.querySelector('.de-goal');
+  if (goal) goal.textContent = ok === true ? '✓ meets goal' : ok === false ? '✗ misses goal' : '';
+  if (goal) goal.className = 'de-goal' + (ok === true ? ' ok' : ok === false ? ' bad' : '');
+  const warn = row.querySelector('.de-warn');
+  if (warn) { warn.textContent = unusual(f, input.value) || ''; }
+}
+
+// A note when a number is far from the last one entered (not a block)
+function unusual(f, typed) {
+  if (['text', 'yn', 'auto'].includes(f.type) || typed === '' || typed == null) return '';
+  const now = Number(typed), last = LAST[f.key];
+  if (isNaN(now) || !last || last.typed == null || isNaN(last.typed)) return '';
+  const was = last.typed, diff = Math.abs(now - was);
+  const shown = show(f, f.type === 'pct' ? was / 100 : was);
+  if (f.type === 'pct') return diff >= 15 ? '⚠ ' + (now > was ? 'Much higher' : 'Much lower') + ' than last time (' + shown + '). Double-check.' : '';
+  if (was !== 0 && (now / was >= 8 || now / was <= 0.125) && diff >= 5) return '⚠ About ' + (now > was ? Math.round(now / was) + '× more' : Math.round(was / now || 0) + '× less') + ' than last time (' + shown + '). Extra or missing zero?';
+  if (diff / Math.max(Math.abs(was), 1) > 0.5 && diff >= 3) return '⚠ ' + (now > was ? 'Much higher' : 'Much lower') + ' than last time (' + shown + '). Double-check.';
+  return '';
+}
+
+// Day progress across all departments and lines/sites
+function drawProgress() {
+  let total = 0, done = 0;
+  DEPTS.forEach(d => partsOf(d).forEach(p => { total++; if (dayEntries[entryKey(d.sheet, p)]) done++; }));
+  document.getElementById('de-prog-count').textContent = done + ' of ' + total;
+  document.getElementById('de-prog-label').textContent = 'forms entered for ' + niceDate(dateVal()) + (done === total ? ' — all done ✓' : '');
+  document.getElementById('de-prog-fill').style.width = (total ? Math.round(done / total * 100) : 0) + '%';
+  document.getElementById('btn-next').hidden = done === total;
+}
+function goNext() {
+  for (const d of DEPTS) for (const p of partsOf(d)) {
+    if (!dayEntries[entryKey(d.sheet, p)]) {
+      if (!confirmLeave()) return;
+      dept = d; part = p; drawAll(); loadHistory();
+      const first = document.querySelector('#de-fields input, #de-fields select');
+      if (first) first.focus();
+      return;
+    }
+  }
+}
+
+// Fill empty boxes with the last saved values (review, then Save)
+function copyLast() {
+  let n = 0;
+  FIELDS.forEach((f, i) => {
+    if (['auto', 'text'].includes(f.type)) return;
+    const box = document.getElementById('fld-' + i);
+    const last = LAST[f.key];
+    if (!box || box.value !== '' || !last || last.raw == null || last.raw === '') return;
+    box.value = toBox(f, last.raw);
+    box.classList.add('copied');
+    markTarget(f, box);
+    n++;
+  });
+  recalc();
+  if (n) { dirty = true; NovusCore.Toast.info(n + ' box' + (n === 1 ? '' : 'es') + ' filled from last time — check them, then Save.'); }
+  else NovusCore.Toast.info('Nothing to copy: no empty boxes with an earlier value.');
+}
+
+// Enter jumps to the next box; Ctrl+S saves
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    if (document.getElementById('mm').hidden && document.getElementById('aw').hidden) document.getElementById('de-save').click();
+    return;
+  }
+  if (e.key === 'Enter' && e.target.closest && e.target.closest('#de-fields') && e.target.tagName !== 'TEXTAREA') {
+    e.preventDefault();
+    const boxes = [...document.querySelectorAll('#de-fields input:not([disabled]), #de-fields select:not([disabled]), #de-fields textarea:not([disabled])')];
+    const i = boxes.indexOf(e.target);
+    if (i > -1 && i < boxes.length - 1) boxes[i + 1].focus();
+    else document.getElementById('de-save').focus();
+  }
+});
 
 // ── Values ────────────────────────────────────────────────────────────────
 function partsOf(d) { return d.parts === 'lines' ? (window.ACTIVE_PLANT.lines || []) : (d.parts || ['']); }
@@ -422,6 +668,7 @@ function drawParts() {
 }
 
 function drawForm() {
+  FIELDS = fieldsOf(dept);
   const saved = dayEntries[entryKey(dept.sheet, part)];
   const data = saved ? saved.data : {};
   document.getElementById('de-form-title').textContent = dept.icon + ' ' + dept.title + (part ? ' — ' + part : '') + ' · ' + niceDate(dateVal());
@@ -431,7 +678,7 @@ function drawForm() {
 
   const box = document.getElementById('de-fields');
   box.innerHTML = '';
-  dept.fields.forEach((f, i) => {
+  FIELDS.forEach((f, i) => {
     const row = el('div', 'de-field' + (f.type === 'text' ? ' wide' : ''));
     const id = 'fld-' + i;
     const label = el('label', null, f.label || f.key);
@@ -461,30 +708,36 @@ function drawForm() {
     if (f.type !== 'auto') {
       input.value = toBox(f, data[f.key]);
       input.disabled = !canEdit;
-      input.addEventListener('input', () => { dirty = true; recalc(); input.classList.remove('bad'); });
+      input.addEventListener('input', () => { dirty = true; recalc(); input.classList.remove('bad', 'copied'); markTarget(f, input); drawSaveLabel(); });
     }
     wrap.appendChild(input);
     const unit = f.type === 'pct' ? '%' : f.unit;
     if (unit) wrap.appendChild(el('span', 'de-unit', unit));
     row.appendChild(wrap);
-    row.appendChild(el('div', 'de-hint', ''));   // "Last: …" filled in by drawHints()
+    const notes = el('div', 'de-notes');
+    notes.appendChild(el('span', 'de-goal', ''));     // ✓ meets goal / ✗ misses goal
+    notes.appendChild(el('span', 'de-hint', ''));     // goal + "Last: …" (drawHints)
+    row.appendChild(notes);
+    row.appendChild(el('div', 'de-warn', ''));        // unusual-value note
     box.appendChild(row);
+    if (f.type !== 'auto') markTarget(f, input);
   });
   recalc();
   drawHints();
   document.getElementById('de-save').textContent = partsOf(dept).length > 1 ? 'Save ' + part : 'Save';
   document.getElementById('de-save').disabled = !canEdit;
   document.getElementById('de-clear').disabled = !canEdit;
+  document.getElementById('btn-copy').hidden = !canEdit;
   document.getElementById('de-error').textContent = '';
   dirty = false;
 }
 
-function drawAll() { drawDepts(); drawParts(); drawForm(); }
+function drawAll() { drawDepts(); drawParts(); drawForm(); drawProgress(); drawSaveLabel(); }
 
 // Values in the form right now, keyed by Excel column. NaN = not a number.
 function formValues() {
   const v = {};
-  dept.fields.forEach((f, i) => {
+  FIELDS.forEach((f, i) => {
     if (f.type === 'auto') return;
     v[f.key] = fromBox(f, document.getElementById('fld-' + i).value);
   });
@@ -493,12 +746,18 @@ function formValues() {
 
 function recalc() {
   const v = formValues();
-  dept.fields.forEach((f, i) => {
+  FIELDS.forEach((f, i) => {
     if (f.type !== 'auto') return;
     const out = document.getElementById('fld-' + i);
     const val = f.calc(v);
     out.textContent = show(f, val);
     out.dataset.value = val == null ? '' : val;
+    const typed = val == null ? '' : (f.show === 'pct' ? val * 100 : val);
+    const ok = onTarget(Object.assign({}, f, { type: f.show || f.type }), typed);
+    out.classList.toggle('off', ok === false);
+    out.classList.toggle('on', ok === true);
+    const goal = out.closest('.de-field') && out.closest('.de-field').querySelector('.de-goal');
+    if (goal) { goal.textContent = ok === true ? '✓ meets goal' : ok === false ? '✗ misses goal' : ''; goal.className = 'de-goal' + (ok === true ? ' ok' : ok === false ? ' bad' : ''); }
   });
 }
 
@@ -506,6 +765,7 @@ function recalc() {
 // or else from the Excel / Power Automate data.
 async function drawHints() {
   const date = dateVal(), sheet = dept.sheet, p = part;
+  LAST = {};
   let last = null, lastDate = null;
   try {
     const { data } = await NovusDB.entries.previous(sheet, p, date);
@@ -513,15 +773,19 @@ async function drawHints() {
   } catch (_) {}
   const excel = lastExcelRow(sheet, p, date);
   if (sheet !== dept.sheet || p !== part || date !== dateVal()) return;   // user moved on
-  dept.fields.forEach((f, i) => {
+  FIELDS.forEach((f, i) => {
     let v = last ? last[f.key] : null, when = lastDate;
     const ex = excel && excel.row[f.key];
     const exOk = ex != null && String(ex).trim() !== '' && !String(ex).startsWith('#');
     if ((v == null || v === '') && exOk) { v = ex; when = excel.date; }
     else if (exOk && excel.date > (when || '')) { v = ex; when = excel.date; }
+    LAST[f.key] = (v == null || v === '') ? null : { raw: v, typed: Number(toBox(f, v)) };
     const hint = document.querySelectorAll('#de-fields .de-hint')[i];
     if (!hint) return;
-    hint.textContent = (v == null || v === '' || f.type === 'text') ? '' : 'Last: ' + show(f, v) + ' · ' + niceDate(when);
+    const box = document.getElementById('fld-' + i);
+    if (box && f.type !== 'auto') { const w = hint.closest('.de-field').querySelector('.de-warn'); if (w) w.textContent = unusual(f, box.value) || ''; }
+    const lastText = (v == null || v === '' || f.type === 'text') ? '' : 'Last: ' + show(f, v) + ' · ' + niceDate(when);
+    hint.textContent = [targetText(f), lastText].filter(Boolean).join('  ·  ');
   });
 }
 
@@ -554,7 +818,7 @@ async function loadDay() {
 
 function check(v) {
   const problems = [];
-  dept.fields.forEach((f, i) => {
+  FIELDS.forEach((f, i) => {
     if (f.type === 'auto' || f.type === 'text' || f.type === 'yn') return;
     const x = v[f.key];
     const box = document.getElementById('fld-' + i);
@@ -580,10 +844,19 @@ async function save(evt) {
   const err = document.getElementById('de-error');
   if (problems.length) { err.textContent = problems.join(' · '); return; }
 
+  // Ask once if anything looks unusual (likely a typo)
+  const odd = [];
+  FIELDS.forEach((f, i) => {
+    const box = document.getElementById('fld-' + i);
+    const w = box && unusual(f, box.value);
+    if (w) odd.push('• ' + (f.label || f.key).trim() + ': ' + box.value + (f.type === 'pct' ? '%' : '') + ' — ' + w.replace('⚠ ', ''));
+  });
+  if (odd.length && !confirm('These look unusual:\n\n' + odd.join('\n') + '\n\nSave anyway?')) return;
+
   // keep only boxes that were filled in, plus the worked-out fields
   const data = {};
   Object.keys(v).forEach(k => { if (v[k] != null) data[k] = v[k]; });
-  dept.fields.filter(f => f.type === 'auto').forEach(f => {
+  FIELDS.filter(f => f.type === 'auto').forEach(f => {
     const val = f.calc(v);
     if (val != null && isFinite(val)) data[f.key] = Math.round(val * 1e6) / 1e6;
   });
@@ -605,7 +878,11 @@ async function save(evt) {
   if (parts.length > 1 && next && next !== part) { part = next; drawAll(); }
   loadHistory();
 }
-function drawSaveLabel() { document.getElementById('de-save').textContent = partsOf(dept).length > 1 ? 'Save ' + part : 'Save'; }
+function drawSaveLabel() {
+  const b = document.getElementById('de-save');
+  b.textContent = (partsOf(dept).length > 1 ? 'Save ' + part : 'Save') + (dirty ? ' •' : '');
+  b.title = dirty ? 'Unsaved changes' : '';
+}
 
 function clearForm() {
   document.querySelectorAll('#de-fields input, #de-fields select, #de-fields textarea').forEach(i => { i.value = ''; i.classList.remove('bad'); });
@@ -626,7 +903,7 @@ async function loadHistory() {
   const { data, error } = await NovusDB.entries.history(dept.sheet, 15);
   list.innerHTML = '';
   if (error || !data || !data.length) { list.appendChild(el('li', 'de-muted', error ? 'Could not load the change log.' : 'No changes yet.')); return; }
-  const byKey = {}; dept.fields.forEach(f => byKey[f.key] = f);
+  const byKey = {}; allFieldsOf(dept).forEach(f => byKey[f.key] = f);
   data.forEach(h => {
     const li = el('li');
     const when = new Date(h.changed_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -638,6 +915,205 @@ async function loadHistory() {
     li.appendChild(el('div', 'de-h-body', changes.join(' · ') + (keys.length > 6 ? ' · +' + (keys.length - 6) + ' more' : '')));
     list.appendChild(li);
   });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// METRIC MANAGER (admins): show/hide, rename, targets, add, dashboard widgets
+// ═══════════════════════════════════════════════════════════════════════════
+const TYPE_NAMES = { int: 'Whole number', num: 'Decimal', pct: 'Percent', money: 'Dollars', yn: 'Yes / No', text: 'Text', auto: 'Worked out' };
+const PANELS = [
+  ['panel-safety', 'Safety'], ['panel-quality', 'Quality'], ['panel-production', 'Production Summary'],
+  ['panel-sanitation', 'Sanitation'], ['panel-costs', 'Costs'], ['panel-hr', 'HR | Training'],
+  ['panel-sap', 'SAP Metrics'], ['panel-warehouse', 'Warehouse'], ['panel-inventory', 'Inventory Control'],
+];
+const PANEL_FOR = { 'HR | Training': 'panel-hr', 'QA': 'panel-quality', 'Production': 'panel-production', 'Finance': 'panel-costs',
+  'SAP': 'panel-sap', 'Warehouse': 'panel-warehouse', 'Inventory Control': 'panel-inventory', 'Maintenance': 'panel-production' };
+
+async function loadMetricSettings() {
+  try { const r = await NovusDB.metrics.list(); if (!r.error) DEFS = r.data || []; } catch (_) {}
+  try { const r = await NovusDB.customWidgets.getAll(window.ACTIVE_PLANT.id); if (!r.error) WIDGETS = r.data || []; } catch (_) {}
+}
+
+// Saves a setting row for a metric (keeps whatever was already saved)
+async function saveDef(f, changes) {
+  const old = defFor(dept.sheet, f.key) || {};
+  const def = Object.assign({
+    sheet: dept.sheet, key: f.key, label: f.label || f.key,
+    type: f.type === 'auto' ? (f.show === 'pct' ? 'pct' : 'num') : f.type,
+    unit: f.unit || '', min_value: f.min ?? null, max_value: f.max ?? null, help: f.help || '',
+    target: f.target ?? null, target_dir: f.target_dir || 'gte',
+    builtin: !!f.builtin, active: f.active !== false, sort: old.sort || 0,
+  }, changes);
+  delete def.id; delete def.updated_at; delete def.updated_by;
+  const { error } = await NovusDB.metrics.save(def);
+  if (error) { NovusCore.Toast.error('Not saved: ' + error.message); return false; }
+  await loadMetricSettings();
+  return true;
+}
+
+function openMetrics() {
+  document.getElementById('mm-title').textContent = dept.icon + ' ' + dept.title + ' — metrics';
+  document.getElementById('mm-error').textContent = '';
+  drawMetricRows();
+  document.getElementById('mm').hidden = false;
+}
+function closeMetrics() {
+  document.getElementById('mm').hidden = true;
+  drawAll();            // the form picks up the changes
+}
+
+function drawMetricRows() {
+  const body = document.getElementById('mm-rows');
+  body.innerHTML = '';
+  allFieldsOf(dept).forEach(f => {
+    const tr = el('tr', f.active ? '' : 'mm-off');
+
+    const showTd = el('td'); const show = el('input'); show.type = 'checkbox'; show.checked = f.active;
+    show.title = f.active ? 'Shown on the form' : 'Hidden from the form';
+    show.onchange = async () => { if (await saveDef(f, { active: show.checked })) drawMetricRows(); };
+    showTd.appendChild(show); tr.appendChild(showTd);
+
+    const nameTd = el('td'); const name = el('input', 'mm-name'); name.value = f.label; name.maxLength = 60;
+    name.onchange = async () => { const v = name.value.trim(); if (v && await saveDef(f, { label: v })) NovusCore.Toast.success('Renamed'); };
+    nameTd.appendChild(name);
+    if (f.custom) nameTd.appendChild(el('span', 'mm-tag', 'added'));
+    tr.appendChild(nameTd);
+
+    tr.appendChild(el('td', 'mm-muted', TYPE_NAMES[f.type] + (f.unit ? ' · ' + f.unit : '') + (f.show === 'pct' ? ' (%)' : '')));
+
+    // Target: ≥ / ≤ and a number, in the units people type (97.5 for 97.5%)
+    const tTd = el('td');
+    const numeric = !['yn', 'text'].includes(f.type);
+    if (numeric) {
+      const wrap = el('div', 'mm-target');
+      const dir = el('select'); dir.appendChild(new Option('at least', 'gte')); dir.appendChild(new Option('at most', 'lte'));
+      dir.value = f.target_dir || 'gte';
+      const val = el('input'); val.type = 'number'; val.step = 'any'; val.placeholder = 'no goal';
+      val.value = f.target != null ? f.target : '';
+      const unit = el('span', 'mm-muted', (f.type === 'pct' || f.show === 'pct') ? '%' : (f.type === 'money' ? '$' : (f.unit || '')));
+      const save = async () => {
+        const t = val.value === '' ? null : Number(val.value);
+        if (await saveDef(f, { target: t, target_dir: dir.value })) {
+          await syncWidgetTargets(f, t, dir.value);
+          NovusCore.Toast.success(t == null ? 'Goal removed' : 'Goal saved');
+        }
+      };
+      dir.onchange = save; val.onchange = save;
+      wrap.append(dir, val, unit);
+      tTd.appendChild(wrap);
+    } else tTd.appendChild(el('span', 'mm-muted', '—'));
+    tr.appendChild(tTd);
+
+    // Dashboard widgets that read this metric
+    const wTd = el('td');
+    WIDGETS.filter(w => w.sheet === dept.sheet && w.field === f.key).forEach(w => {
+      const chip = el('span', 'mm-chip', ({ metric: 'Card', line: 'Line', bar: 'Bar', area: 'Area', hbar: 'Bar', doughnut: 'Gauge' }[w.widget_type] || w.widget_type)
+        + (w.part ? ' · ' + (w.part === '*sum' ? 'total' : w.part === '*avg' ? 'average' : w.part) : ''));
+      const x = el('button', 'mm-chip-x', '×'); x.type = 'button'; x.title = 'Remove from dashboard';
+      x.onclick = async () => {
+        if (!confirm('Remove "' + w.label + '" from the dashboard?')) return;
+        const { error } = await NovusDB.customWidgets.remove(w.id);
+        if (error) return NovusCore.Toast.error('Not removed: ' + error.message);
+        await loadMetricSettings(); drawMetricRows();
+      };
+      chip.appendChild(x); wTd.appendChild(chip);
+    });
+    if (numeric) {
+      const add = el('button', 'de-btn de-btn-sm', '+ Add'); add.type = 'button';
+      add.onclick = () => openAddWidget(f);
+      wTd.appendChild(add);
+    }
+    tr.appendChild(wTd);
+    body.appendChild(tr);
+  });
+}
+
+// A metric's target also goes onto its dashboard widgets
+// (widgets compare against stored values: 97.5% is stored as 0.975)
+async function syncWidgetTargets(f, t, dir) {
+  const isPct = f.type === 'pct' || f.show === 'pct';
+  const stored = t == null ? null : (isPct ? t / 100 : t);
+  for (const w of WIDGETS.filter(w => w.sheet === dept.sheet && w.field === f.key)) {
+    await NovusDB.customWidgets.update(w.id, { target: stored, target_dir: dir });
+  }
+  await loadMetricSettings();
+}
+
+async function addMetric(evt) {
+  evt.preventDefault();
+  const err = document.getElementById('mm-error'); err.textContent = '';
+  const name = document.getElementById('mm-name').value.trim();
+  const type = document.getElementById('mm-type').value;
+  const min = document.getElementById('mm-min').value, max = document.getElementById('mm-max').value;
+  if (!name) return;
+  if (allFieldsOf(dept).some(f => f.key.trim().toLowerCase() === name.toLowerCase() || String(f.label).trim().toLowerCase() === name.toLowerCase())) {
+    err.textContent = 'This department already has a metric called "' + name + '".'; return;
+  }
+  if (min !== '' && max !== '' && Number(min) > Number(max)) { err.textContent = '"Lowest allowed" is bigger than "Highest allowed".'; return; }
+  const sort = DEFS.filter(d => d.sheet === dept.sheet).reduce((m, d) => Math.max(m, d.sort || 0), 0) + 1;
+  const ok = await saveDef({ key: name, label: name, type, builtin: false, active: true }, {
+    unit: document.getElementById('mm-unit').value.trim(),
+    min_value: min === '' ? (type === 'pct' ? 0 : (['int', 'num'].includes(type) ? 0 : null)) : Number(min),
+    max_value: max === '' ? (type === 'pct' ? 100 : null) : Number(max),
+    sort, builtin: false,
+  });
+  if (!ok) return;
+  evt.target.reset();
+  drawMetricRows();
+  NovusCore.Toast.success('"' + name + '" added to ' + dept.title);
+}
+
+// ── Add to dashboard ──────────────────────────────────────────────────────
+let awField = null;
+function openAddWidget(f) {
+  f = allFieldsOf(dept).find(x => x.key === f.key) || f;   // latest goal/label
+  awField = f;
+  document.getElementById('aw-title').textContent = 'Add "' + f.label + '" to the dashboard';
+  const partSel = document.getElementById('aw-part'); partSel.innerHTML = '';
+  const parts = partsOf(dept).filter(Boolean);
+  document.getElementById('aw-part-row').hidden = parts.length < 2;
+  if (parts.length > 1) {
+    const isPctLike = f.type === 'pct' || f.show === 'pct';
+    partSel.appendChild(new Option('Plant total (all ' + dept.partLabel.toLowerCase() + 's added up)', '*sum'));
+    partSel.appendChild(new Option('Plant average (all ' + dept.partLabel.toLowerCase() + 's)', '*avg'));
+    parts.forEach(p => partSel.appendChild(new Option(dept.partLabel + ' ' + p, p)));
+    partSel.value = isPctLike ? '*avg' : '*sum';
+  }
+  const panelSel = document.getElementById('aw-panel'); panelSel.innerHTML = '';
+  PANELS.forEach(([id, label]) => panelSel.appendChild(new Option(label, id)));
+  panelSel.value = PANEL_FOR[dept.sheet];
+  document.getElementById('aw-label').value = f.label;
+  document.getElementById('aw').hidden = false;
+}
+function closeAddWidget() { document.getElementById('aw').hidden = true; }
+
+async function saveWidget(evt) {
+  evt.preventDefault();
+  const f = awField;
+  const isPct = f.type === 'pct' || f.show === 'pct';
+  const type = document.getElementById('aw-type').value;
+  const user = NovusCore.getUser() || {};
+  const widget = {
+    id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
+    plant_id: window.ACTIVE_PLANT.id,
+    panel_id: document.getElementById('aw-panel').value,
+    sheet: dept.sheet, field: f.key, widget_type: type,
+    agg: type === 'metric' ? 'latest' : null,
+    range_days: Number(document.getElementById('aw-days').value),
+    target: f.target == null ? null : (isPct ? f.target / 100 : f.target),
+    target_dir: f.target_dir || 'gte',
+    full_width: false,
+    label: document.getElementById('aw-label').value.trim() || f.label,
+    part: document.getElementById('aw-part-row').hidden ? '' : document.getElementById('aw-part').value,
+    fmt: isPct ? 'pct' : (f.type === 'money' ? 'money' : ''),
+    created_by: user.username || '',
+  };
+  const { error } = await NovusDB.customWidgets.add(widget);
+  if (error) { NovusCore.Toast.error('Not added: ' + error.message); return; }
+  closeAddWidget();
+  await loadMetricSettings();
+  drawMetricRows();
+  NovusCore.Toast.success('Added to the dashboard (' + PANELS.find(p => p[0] === widget.panel_id)[1] + ' panel)');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -659,6 +1135,8 @@ async function loadHistory() {
   dateBox.max = todayStr();
   dateBox.addEventListener('change', () => setDate(dateBox.value));
 
+  await loadMetricSettings();
+  document.getElementById('btn-metrics').hidden = !canEdit;
   await loadDay();
   loadHistory();
 

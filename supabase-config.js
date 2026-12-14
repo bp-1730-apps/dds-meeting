@@ -23,8 +23,8 @@
  */
 
 // ▼▼ PASTE YOUR NEW PROJECT'S TWO VALUES HERE (Supabase > Connect, or Settings > API Keys) ▼▼
-const SUPABASE_URL      = 'https://ywvjshdoqnhxlxgrkhxe.supabase.co';  // Project URL
-const SUPABASE_ANON_KEY = 'sb_publishable_uX0yHMQmoAPonIiIygPNWw_lmz0ab-M';              // Publishable key (never the Secret key)
+const SUPABASE_URL      = 'https://YOUR-PROJECT-ID.supabase.co';  // Project URL
+const SUPABASE_ANON_KEY = 'sb_publishable_YOUR-KEY';              // Publishable key (never the Secret key)
 // ▲▲ ─────────────────────────────────────────────────────────────────────────────── ▲▲
 
 if (SUPABASE_URL.includes('YOUR-PROJECT-ID') || SUPABASE_ANON_KEY.includes('YOUR-KEY')) {
@@ -265,12 +265,18 @@ window.NovusDB = {
         target_dir:  widget.target_dir || 'gte',
         full_width:  !!widget.full_width,
         label:       widget.label,
+        part:        widget.part || '',
+        fmt:         widget.fmt || '',
         created_by:  widget.created_by || '',
         created_at:  widget.created_at || new Date().toISOString(),
       }),
 
     remove: (id) =>
       _sb.from('dashboard_custom_widgets').delete().eq('id', id),
+
+    /** Change some fields of a widget, e.g. its target */
+    update: (id, fields) =>
+      _sb.from('dashboard_custom_widgets').update(fields).eq('id', id),
 
     subscribe: (callback) =>
       _sb
@@ -613,4 +619,14 @@ window.NovusDB.l2l = {
   since: (date) =>
     _sb.from('l2l_data').select('entry_date, line, oee, downtime, code_red, code_yellow')
       .gte('entry_date', date).order('entry_date').limit(5000),
+};
+
+// ── Metric settings for the Data Entry page (table metric_defs) ───────────
+// Rows add a metric or change a built-in one (label, target, hidden).
+window.NovusDB.metrics = {
+  list: () =>
+    _sb.from('metric_defs').select('*').order('sheet').order('sort'),
+  save: (def) =>
+    _sb.from('metric_defs').upsert({ ...def, id: def.sheet + '|' + def.key, updated_at: new Date().toISOString() },
+                                   { onConflict: 'id' }),
 };

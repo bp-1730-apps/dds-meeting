@@ -1540,8 +1540,49 @@ const CW_RANGE_LABELS = { 7:'7 Days', 14:'14 Days', 30:'30 Days', 60:'60 Days', 
 
 // Rows for widget.sheet, narrowed to widget.range_days back from today
 // (0/undefined range_days means "all rows" -- returned unfiltered).
-function cwFilteredRows(widget){
+// The rows a widget reads. widget.part picks a line or site:
+//   ''      → every row (departments with one form a day)
+//   'PL1'   → only that line / site
+//   '*sum'  → one row per day, adding up every line / site (e.g. pounds)
+//   '*avg'  → one row per day, averaging every line / site (e.g. yield)
+function cwRowsFor(widget){
   const rows = sheet(widget.sheet) || [];
+  const part = String(widget.part || '');
+  if(!part) return rows;
+  const partOf = r => String(r.Line || r.City || '').trim().toLowerCase();
+  if(part[0] !== '*') return rows.filter(r => partOf(r) === part.toLowerCase());
+  const byDay = new Map();
+  rows.forEach(r => {
+    const d = parseDate(r.Date); if(!d) return;
+    const raw = valByKey(r, widget.field);
+    if(raw == null || raw === '') return;           // not entered for this line/site that day
+    const v = Number(raw); if(isNaN(v)) return;
+    const ds = toDS(d);
+    if(!byDay.has(ds)) byDay.set(ds, { Date: r.Date, vals: [] });
+    byDay.get(ds).vals.push(v);
+  });
+  return [...byDay.values()].map(g => ({
+    Date: g.Date,
+    [widget.field]: part === '*sum' ? g.vals.reduce((a, b) => a + b, 0) : g.vals.reduce((a, b) => a + b, 0) / g.vals.length,
+  }));
+}
+
+// How a widget's number is shown: fmt 'pct' → 97.5%, 'money' → $1,234, else plain.
+function cwFmt(widget, v){
+  if(v == null || v === '') return '—';
+  const n = Number(v);
+  if(isNaN(n)) return esc(String(v));
+  if(widget.fmt === 'pct') return (Math.abs(n) <= 2 ? n * 100 : n).toFixed(1) + '%';
+  if(widget.fmt === 'money') return '$' + n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+}
+function cwPartLabel(widget){
+  const p = String(widget.part || '');
+  return p === '*sum' ? 'plant total' : p === '*avg' ? 'plant average' : p;
+}
+
+function cwFilteredRows(widget){
+  const rows = cwRowsFor(widget).filter(r => { const v = valByKey(r, widget.field); return v != null && v !== ''; });
   const days = widget.range_days;
   if(!days) return rows;
   // "Last N Days" is an N-day window that includes today, so the cutoff is
@@ -1565,7 +1606,7 @@ function cwCompute(widget){
     if(!nums.length) return null;
     return widget.agg==='sum' ? nums.reduce((a,b)=>a+b,0) : +(nums.reduce((a,b)=>a+b,0)/nums.length).toFixed(2);
   }
-  const rows = sheet(widget.sheet) || [];
+  const rows = cwRowsFor(widget);
   const ds = getLatestDate(rows)?.str;
   if(ds==null) return null;
   const dayRows = rows.filter(r=>toDS(parseDate(r.Date))===ds);
@@ -1595,7 +1636,7 @@ function cwTargetPillHtml(widget){
   const dirSym = dirLte ? '≤' : '≥';
   const cls = met==null ? 'pill-no' : (met ? 'pill-yes' : 'pill-no');
   const status = met==null ? 'No Data' : (met ? '✓ On Target' : '⚠ Off Target');
-  return `<div class="status-pill ${cls}"><span class="pill-label">TARGET ${dirSym}${widget.target}</span><span>${status}</span></div>`;
+  return `<div class="status-pill ${cls}"><span class="pill-label">TARGET ${dirSym}${cwFmt(widget, widget.target)}</span><span>${status}</span></div>`;
 }
 
 function renderCustomWidgets(){
@@ -1617,7 +1658,7 @@ function renderCustomWidgets(){
     const pillHtml = cwTargetPillHtml(w);
     if(w.widget_type==='metric'){
       const val = cwCompute(w);
-      box.innerHTML = `${removeBtn}<div class="custom-widget-label">${esc(w.label)}</div><div class="custom-widget-value">${val==null?'—':val}</div><div class="custom-widget-sub">${w.sheet} · ${w.field}</div>${pillHtml}`;
+      box.innerHTML = `${removeBtn}<div class="custom-widget-label">${esc(w.label)}</div><div class="custom-widget-value">${cwFmt(w, val)}</div><div class="custom-widget-sub">${esc(w.sheet)} · ${esc(w.field)}${w.part ? ' · ' + esc(cwPartLabel(w)) : ''}</div>${pillHtml}`;
       zone.appendChild(box);
     } else if(w.widget_type==='doughnut'){
       const canvasId = 'cw-chart-' + w.id;
@@ -1633,9 +1674,13 @@ function renderCustomWidgets(){
       // Rows are already narrowed to the widget's range, so a high maxPts
       // here just means "don't truncate the (already short) list further".
       const hist = getHist(cwFilteredRows(w), w.field, 400);
+      // percents are stored as fractions (0.975): draw them as 97.5
+      const pctScale = v => (w.fmt === 'pct' && Math.abs(Number(v)) <= 2) ? +(Number(v) * 100).toFixed(2) : v;
+      if(w.fmt === 'pct'){ hist.values = hist.values.map(pctScale); }
       if(hist.labels.length){
         const chartType = (w.widget_type==='hbar') ? 'bar' : (w.widget_type==='area' ? 'line' : w.widget_type);
-        const datasets = [{label:w.field, data:hist.values, borderColor:'#059669', backgroundColor:'rgba(5,150,105,.08)', fill:w.widget_type==='area'}];
+        const datasets = [{label:w.field, data:hist.values, borderColor:'#059669', backgroundColor:'rgba(5,150,105,.08)', fill:w.widget_type==='area',
+          pointRadius: hist.values.length < 8 ? 4 : 2, pointBackgroundColor:'#059669'}];   // dots stay visible with only a few days
         // A flat dashed reference line at the target value, drawn as a
         // 'line' dataset overlaid on the chart (Chart.js supports a
         // per-dataset type override, so this works even on top of a bar
@@ -1643,7 +1688,7 @@ function renderCustomWidgets(){
         // "line" dataset there plots along the wrong axis and comes out
         // wrong, so hbar widgets show their target in the pill only.
         if(w.target!=null && w.target!=='' && w.widget_type!=='hbar'){
-          datasets.push({label:'Target', data:hist.labels.map(()=>w.target), type:'line', borderColor:'#94a3b8', backgroundColor:'transparent', borderDash:[6,4], borderWidth:1.5, pointRadius:0, fill:false});
+          datasets.push({label:'Target', data:hist.labels.map(()=>pctScale(w.target)), type:'line', borderColor:'#94a3b8', backgroundColor:'transparent', borderDash:[6,4], borderWidth:1.5, pointRadius:0, fill:false});
         }
         mkChart(canvasId, chartType, hist.labels, datasets,
           {title:w.label, indexAxis: w.widget_type==='hbar' ? 'y' : 'x'});

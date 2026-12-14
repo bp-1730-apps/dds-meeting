@@ -37,7 +37,7 @@ Shared files every page loads: `novus-styles.css`, `novus-core.js`, `novus-setti
    Only that email can ever become the owner, and only emails with the same ending
    (e.g. `@novusfoods.com`) can ask for access.
 2. **SQL Editor → New query** → paste the whole file → **Run**.
-3. The results panel should list **17** tables.
+3. The results panel should list **18** tables.
 
 ### 3. Put the Project URL and Publishable key into `supabase-config.js`
 In Supabase: **Connect** (top of the project) or **Project Settings → API Keys**:
@@ -132,6 +132,23 @@ where email = 'you@novusfoods.com';
 - Every save is recorded in `daily_entries_log` with who, when, the old values and the new ones.
   The last 15 changes per department show at the bottom of the page.
 - Once every department enters here, the Power Automate flow can be turned off.
+
+## Metrics, goals and dashboard cards (admins)
+On **Data Entry**, open a department and click **⚙ Metrics**:
+- **On form** — untick to hide a metric; numbers already saved are kept.
+- **Metric** — click the name to rename it.
+- **Goal** — "at least" or "at most" a number (percents as you'd say them: 95 for 95%).
+  The box turns green or red as people type, with "✓ meets goal" / "✗ misses goal" in words,
+  and the goal is drawn as a dashed line on charts.
+- **On the dashboard → + Add** — show it on the DDS Dashboard as a number card or a line, bar
+  or area chart. For Production, Warehouse and Inventory choose one line/site, the plant total
+  (e.g. pounds) or the plant average (e.g. yield). × takes it off.
+- **Add a metric** — name, kind (whole number, decimal, percent, dollars, yes/no, text), unit and
+  allowed range. It appears on the form right away.
+
+Helpers on the form: a progress bar with **Next not entered →**, **Copy last values into empty
+boxes**, Enter to jump to the next box, Ctrl+S to save, and a warning when a number is far from
+the last one (e.g. an extra zero) before it's saved.
 
 ## Moving old data across (optional)
 Your old Supabase project still holds the old announcements, actions, plays and staff-meeting

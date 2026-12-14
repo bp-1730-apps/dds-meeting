@@ -137,6 +137,34 @@ create table if not exists public.dashboard_custom_widgets (
   created_at   timestamptz not null default now()
 );
 
+-- Which line/site a widget reads ('' = whole department, a line or site name,
+-- '*sum' = plant total, '*avg' = plant average) and how to show its number
+-- ('pct' = percent, 'money' = dollars, '' = plain number).
+alter table public.dashboard_custom_widgets add column if not exists part text not null default '';
+alter table public.dashboard_custom_widgets add column if not exists fmt  text not null default '';
+
+-- Metrics on the Data Entry page (managed there with "⚙ Metrics").
+-- A row either ADDS a metric, or changes a built-in one (rename, target,
+-- hide with active = false). `key` is the column name the data is saved under.
+create table if not exists public.metric_defs (
+  id          text primary key,              -- 'Sheet|Key'
+  sheet       text not null,
+  key         text not null,
+  label       text not null default '',
+  type        text not null default 'num' check (type in ('int', 'num', 'money', 'pct', 'yn', 'text')),
+  unit        text not null default '',
+  min_value   numeric,
+  max_value   numeric,
+  help        text not null default '',
+  target      numeric,                       -- in the same units people type (97.5 for 97.5%)
+  target_dir  text not null default 'gte' check (target_dir in ('gte', 'lte')),
+  builtin     boolean not null default false, -- true = changes a built-in metric
+  active      boolean not null default true,  -- false = hidden from the form (data is kept)
+  sort        integer not null default 0,
+  updated_by  text not null default '',
+  updated_at  timestamptz not null default now()
+);
+
 -- Start-up action items per line (dds-dashboard.html)
 create table if not exists public.startup_actions (
   id            text primary key,
@@ -182,6 +210,16 @@ create table if not exists public.daily_entries (
   updated_at  timestamptz not null default now()
 );
 create index if not exists daily_entries_date on public.daily_entries (entry_date);
+
+-- Excel workbook history, imported in Settings → Workbook data (replaces the
+-- public dashboard-data.json). One row per department sheet.
+create table if not exists public.workbook_sheets (
+  sheet       text primary key,              -- 'QA', 'Production', 'Warehouse', ...
+  rows        jsonb not null default '[]'::jsonb,
+  synced_at   timestamptz,                   -- when the workbook itself was last updated
+  updated_by  text not null default '',
+  updated_at  timestamptz not null default now()
+);
 
 -- Every change to daily_entries, written automatically (audit trail).
 create table if not exists public.daily_entries_log (
@@ -437,6 +475,12 @@ end $$;
 drop trigger if exists app_settings_stamp on public.app_settings;
 create trigger app_settings_stamp before insert or update on public.app_settings
   for each row execute function public.stamp_updated_by();
+drop trigger if exists metric_defs_stamp on public.metric_defs;
+create trigger metric_defs_stamp before insert or update on public.metric_defs
+  for each row execute function public.stamp_updated_by();
+drop trigger if exists workbook_sheets_stamp on public.workbook_sheets;
+create trigger workbook_sheets_stamp before insert or update on public.workbook_sheets
+  for each row execute function public.stamp_updated_by();
 drop trigger if exists dds_highlights_stamp on public.dds_highlights;
 create trigger dds_highlights_stamp before insert or update on public.dds_highlights
   for each row execute function public.stamp_updated_by();
@@ -459,7 +503,7 @@ begin
     'announcements','rules','needs_action','play_call','weekly_staff_meeting',
     'lean_initiatives','lean_dept_state','dds_highlights','dashboard_custom_widgets',
     'startup_actions','app_settings','daily_entries','daily_entries_log',
-    'weekly_kpi_data','l2l_data','profiles'
+    'weekly_kpi_data','l2l_data','profiles','metric_defs','workbook_sheets'
   ] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('drop policy if exists "app read" on public.%I', t);
@@ -472,14 +516,14 @@ begin
   end loop;
 end $$;
 
--- Read: signed-in users. Write: admins.
+-- Read: signed-in users. Write: admins (daily numbers: see below).
 do $$
 declare t text;
 begin
   foreach t in array array[
     'announcements','rules','needs_action','play_call','weekly_staff_meeting',
     'lean_initiatives','lean_dept_state','dds_highlights','dashboard_custom_widgets',
-    'startup_actions','app_settings','daily_entries'
+    'startup_actions','app_settings','metric_defs','workbook_sheets'
   ] loop
     execute format('create policy "signed in read" on public.%I for select to authenticated using (public.is_member())', t);
     execute format('create policy "admin write" on public.%I for all to authenticated using (public.is_admin()) with check (public.is_admin())', t);
@@ -491,6 +535,13 @@ begin
     execute format('grant select on public.%I to authenticated', t);
   end loop;
 end $$;
+
+-- Daily numbers: every approved account (owner, admin, viewer) can enter and correct them.
+-- Every change is still recorded in daily_entries_log with who and when.
+drop policy if exists "member write" on public.daily_entries;
+create policy "signed in read" on public.daily_entries for select to authenticated using (public.is_member());
+create policy "member write" on public.daily_entries for all to authenticated using (public.is_member()) with check (public.is_member());
+grant select, insert, update, delete on public.daily_entries to authenticated;
 
 -- Profiles: everyone sees their own; the owner sees and edits everyone's.
 -- (guard_profile_edit above decides which fields may change.)
@@ -528,7 +579,7 @@ begin
   foreach t in array array[
     'announcements','rules','needs_action','play_call','weekly_staff_meeting',
     'lean_initiatives','lean_dept_state','dds_highlights',
-    'dashboard_custom_widgets','startup_actions','weekly_kpi_data','daily_entries','l2l_data'
+    'dashboard_custom_widgets','startup_actions','weekly_kpi_data','daily_entries','l2l_data','metric_defs'
   ] loop
     if not exists (select 1 from pg_publication_tables
                    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
@@ -550,7 +601,7 @@ create policy "staff images upload" on storage.objects
   with check (bucket_id = 'staff-meeting-images' and public.is_admin());
 
 -- ═════════════════════════════════════════════════════════════════════════
--- 5. CHECK: lists the 17 tables. Expect 17 rows in the results panel.
+-- 5. CHECK: lists the 19 tables. Expect 19 rows in the results panel.
 -- ═════════════════════════════════════════════════════════════════════════
 select table_name
 from information_schema.tables
@@ -558,5 +609,5 @@ where table_schema = 'public'
   and table_name in ('announcements','rules','needs_action','play_call','weekly_staff_meeting',
                      'lean_initiatives','lean_dept_state','dds_highlights','dashboard_custom_widgets',
                      'startup_actions','weekly_kpi_data','app_settings','daily_entries','daily_entries_log',
-                     'l2l_data','profiles','access_config')
+                     'l2l_data','profiles','access_config','metric_defs','workbook_sheets')
 order by table_name;

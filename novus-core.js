@@ -623,62 +623,30 @@ window.NovusCore = (() => {
 
   // ── Help / FAQ Overlay ───────────────────────────────────────────────────
   const FAQ = [
-    {
-      q: 'How do I load the latest data onto the dashboard?',
-      a: 'Click the Refresh button in the top-right of the header. The first time you click it, a Microsoft login popup will appear — sign in with your Novus Foods work email. Every click after that will silently pull the latest data from SharePoint with no popup.',
-    },
-    {
-      q: 'A metric is showing the wrong number even after refreshing.',
-      a: 'That metric has a manual override saved on your computer. Look for a small amber dot in the corner of the metric box — that means the number is not from SharePoint. Click ⚙ Settings → Clear Manual Overrides, then click Refresh to restore live data.',
-    },
-    {
-      q: 'The Microsoft login popup is being blocked.',
-      a: 'Popups must be triggered by a direct button click — never automatically. Make sure you are clicking the Refresh button yourself. If your browser is still blocking it, look for a popup-blocked icon in the address bar and click Allow.',
-    },
-    {
-      q: 'The dashboard says "Click Refresh to load data" but never auto-loads.',
-      a: 'This is intentional. The app never fetches data automatically to avoid popup blockers. Simply click the Refresh button once and data will load.',
-    },
-    {
-      q: 'I can log into the Ops Hub but Refresh shows an error.',
-      a: 'The Ops Hub login and the Microsoft login are two separate systems. Your Ops Hub username and password do not grant SharePoint access. Your Novus Foods work email must have View access to the Excel file on SharePoint. Contact your administrator to have your email added.',
-    },
-    {
-      q: 'The app works for everyone else but is broken for me.',
-      a: 'This almost always means something is stored locally on your computer that is conflicting with the current version. Open the browser console (F12) and run: sessionStorage.clear() then localStorage.clear() — then close the tab, reopen the app, and try again.',
-    },
-    {
-      q: 'Can I edit the metric values on the dashboard?',
-      a: 'Yes, but only if you are logged in as an admin. Click directly on any metric number — it will become editable. Type the new value and click away to save. An amber dot will appear on that metric to indicate it is a manual entry, not live data. Viewers cannot edit values.',
-    },
-    {
-      q: 'How do I log an action item during a meeting?',
-      a: 'Click the Needs Action button in the header from any page. A panel will slide in. Fill in the date, description, and owner, then click Add. The item is saved to the cloud immediately and is visible to all users.',
-    },
-    {
-      q: 'What is the Plant Status Bar at the top of the dashboard?',
-      a: 'The colored bar below the navigation summarizes overall plant health at a glance. With the default rules, Green means plant OEE is at or above 65% with no Code Reds; Red means OEE is below 55% or there is more than one Code Red; anything in between is Amber. Admins can change these limits in Settings → Status rules. The bar updates every time you Refresh.',
-    },
-    {
-      q: 'How do I add a new user to the app?',
-      a: 'User credentials are stored in index.html in the ALLOWED_USERS section. An administrator with access to the GitHub repository needs to add the new username, password, and role (admin or viewer) and push the change. The new user also needs their Novus Foods work email shared on the SharePoint Excel file.',
-    },
-    {
-      q: 'The Needs Action / Rules / Core Values overlay is empty.',
-      a: 'These features require an internet connection to the Supabase database. Check your network connection. If the network is fine, the Supabase project may be temporarily unavailable — Rules will fall back to the five default rules, and Needs Action will show empty until connectivity is restored.',
-    },
-    {
-      q: 'My saved Staff Meeting layouts disappeared.',
-      a: 'Saved layouts are stored in your browser\'s local storage. They are lost if you clear your browser cache, switch computers, or use a different browser. Before clearing your cache, export your layouts by opening the browser console and running: localStorage.getItem(\'novus_dash_layouts\') — copy and save that text somewhere safe.',
-    },
-    {
-      q: 'How do I clear cached data if the app feels slow?',
-      a: 'Three things can cause slowness. First, the workbook cache — run sessionStorage.removeItem(\'novus1730_sp_wb\') in the console, then reload and Refresh. Second, stale overrides — click ⚙ Settings → Clear Manual Overrides. Third, if the Needs Action or Announcements overlays are slow, the database tables may have grown large — contact your administrator to archive old records.',
-    },
-    {
-      q: 'Who sees what I post in Announcements or Needs Action?',
-      a: 'Everyone. Announcements and Needs Action items are stored in the shared cloud database (Supabase) and are visible to every user on every device in real time. Deleting an item removes it for everyone immediately with no undo.',
-    },
+    { q: 'Where is the step-by-step guide?',
+      a: 'Open ··· → How to use. It has five one-minute guides: getting in, entering numbers, reading the dashboard, the meeting pages, and admin tasks.' },
+    { q: 'How do I get an account, or reset my password?',
+      a: 'Click Request access on the sign-in page and use your Novus Foods work email. The owner approves you. If you forget your password, ask the owner to reset it. You can change your own name and password in ··· → My account.' },
+    { q: 'Who can enter numbers?',
+      a: 'Every approved account: Viewers, Admins and the Owner. Admins and the Owner can also change metrics, dashboard cards and Settings. Only the Owner manages accounts.' },
+    { q: 'A number on the dashboard is wrong. How do I fix it?',
+      a: 'Open Data Entry, go to that day and department, correct the box and click Save. The dashboard picks it up on the next refresh. Every correction is recorded in that department\'s Change log.' },
+    { q: 'Will saving overwrite someone else\'s numbers?',
+      a: 'No. Saving only changes the boxes you edited, on top of the latest saved copy. If two people save the same department, both sets of changes are kept.' },
+    { q: 'I typed numbers but didn\'t save, and the page closed.',
+      a: 'Your typing is kept on that computer as a draft. Open Data Entry on the same computer and the numbers will still be there, marked "unsaved". Click Save.' },
+    { q: 'What does a red or amber box mean in Data Entry?',
+      a: 'Red must be fixed before saving (letters, a negative count, a value outside the allowed range). Amber means "check this": it looks unusual compared with last time. Fix it or click It\'s correct.' },
+    { q: 'What does the badge at the top right of the dashboard mean?',
+      a: 'How current the newest numbers are. Green "Updated" is current: yesterday\'s numbers in the morning count as current, and Friday\'s count as current on Monday. Amber means review, red means stale.' },
+    { q: 'Where do OEE, Downtime and Code Red / Yellow come from?',
+      a: 'From L2L, synced automatically every few hours. Use the date picker under Yesterday\'s Performance to look at another day.' },
+    { q: 'A red "Not saved" message appeared.',
+      a: 'The change did not reach the database, usually because of the connection. Try again. If it keeps happening, your account may have been turned off. Ask the owner.' },
+    { q: 'Who sees what I post in Announcements, Play Call or Needs Action?',
+      a: 'Everyone, right away. They are shared. Deleting an item removes it for everyone.' },
+    { q: 'How does the Excel workbook history get into the app?',
+      a: 'An admin opens Settings → Workbook data, chooses the workbook (.xlsx), checks the row counts and clicks Import. Numbers entered in Data Entry always win over the workbook for the same day.' },
   ];
 
   function _ensureHelpOverlay() {
@@ -699,7 +667,7 @@ window.NovusCore = (() => {
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>
         </div>
-        <div class="help-sub">Common questions about the Novus Foods 1730 Ops Hub.</div>
+        <div class="help-sub">Common questions about the Ops Hub. New here? <a href="help.html" style="font-weight:700">Read the one-minute guides →</a></div>
         <div class="help-search-wrap">
           <input class="help-search" id="help-search" type="text" placeholder="Search questions…" oninput="NovusCore._helpFilter(this.value)">
         </div>

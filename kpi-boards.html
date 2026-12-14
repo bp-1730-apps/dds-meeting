@@ -1799,7 +1799,7 @@ input[type="color"] { width: 32px; height: 28px; padding: 0; border: 1px solid v
     }
     applyTheme();
     if (!hasChart()) banner('Charts could not load (no internet access to the chart library). Numbers and tables still work.');
-    // Newest source wins: Supabase (via the DDS page), then a kpi-data.json on the site.
+    // Source: Supabase (via the DDS page). Newer data replaces older.
     function adopt(j, label) {
       var step = /^Supabase/.test(label) ? 'Supabase' : 'Site file';
       if (!j || !j.meta || !j.meta.latestWeek) { note(step, 'data was empty or unreadable', 'off'); return false; }
@@ -1810,12 +1810,9 @@ input[type="color"] { width: 32px; height: 28px; padding: 0; border: 1px solid v
       try { useData(j, label); loaded = true; banner(''); note(step, 'week ' + j.meta.latestWeek + ' loaded and in use', 'on'); announceSource(); return true; } catch (e) { note(step, 'could not use it: ' + e.message, 'off'); return false; }
     }
     function dbOf() { try { var d = window.parent !== window && window.parent.NovusDB; return d && d.kpiData ? d : null; } catch (e) { return null; } }
-    function fromFile() {
-      if (!(/^https?:$/.test(location.protocol) && window.fetch)) { note('Site file', 'skipped (page opened as a local file)', 'stale'); return Promise.resolve(); }
-      var url = (S.plant === '1730' ? '' : S.plant + '/') + 'kpi-data.json';
-      return fetch(url + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : Promise.reject(); })
-        .then(function (j) { adopt(j, url + ' (live file)'); }).catch(function () { note('Site file', url + ' not found or unreadable', 'stale'); });
-    }
+    // A public kpi-data.json on the site is no longer read: KPI numbers stay
+    // in Supabase, behind the sign-in.
+    function fromFile() { return Promise.resolve(); }
     function fromDb(db) {
       return Promise.resolve(db.kpiData.get(S.plant)).then(function (res) {
         var row = res && res.data;

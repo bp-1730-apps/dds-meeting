@@ -8,6 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500&family=Permanent+Marker&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="novus-styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script>window.NOVUS_OWN_ERRORS = true;  /* this page shows its own save errors */</script>
   <script src="supabase-config.js"></script>
   <script src="novus-core.js"></script>
   <script src="novus-settings.js"></script>
@@ -332,7 +333,7 @@
     </div>
   </section>
 
-  <p class="de-readonly" id="de-readonly" hidden>View only: your account can look at the numbers but not change them.</p>
+  <p class="de-readonly" id="de-readonly" hidden>View only: your account can't enter numbers.</p>
 
   <div class="de-layout">
     <!-- ── Checklist of departments ─────────────────────────────────────── -->
@@ -579,7 +580,8 @@ const DEPTS = [
 // ═══════════════════════════════════════════════════════════════════════════
 let DEPT = DEPTS[0];
 let DATE = '';                // 'YYYY-MM-DD'
-let canEdit = false;
+let canEdit = false;     // owner, admin and viewer: enter and correct numbers
+let canManage = false;   // owner and admin: change metrics and dashboard cards
 let SAVED = {};               // 'Sheet|Part' → saved row for DATE
 let LAST = {};                // 'Sheet|Part|Key' → { raw, date }  newest value before DATE
 let DEFS = [];                // metric settings (metric_defs)
@@ -837,7 +839,7 @@ function drawSheet() {
   const draft = readDraft() || { parts: {} };
   document.getElementById('de-title').textContent = DEPT.icon + ' ' + DEPT.title;
   document.getElementById('btn-copy').hidden = !canEdit;
-  document.getElementById('btn-metrics').hidden = !canEdit;
+  document.getElementById('btn-metrics').hidden = !canManage;
 
   // status line
   const saved = parts.map(p => SAVED[key(DEPT.sheet, p)]).filter(Boolean);
@@ -1283,6 +1285,7 @@ function hasData(f) { return Object.keys(LAST).some(k => k.startsWith(DEPT.sheet
                              Object.values(SAVED).some(r => r.sheet === DEPT.sheet && r.data && r.data[f.key] != null); }
 
 function openMetrics() {
+  if (!canManage) return;
   document.getElementById('view-entry').hidden = true;
   document.getElementById('view-metrics').hidden = false;
   document.getElementById('de-review').hidden = true;
@@ -1601,15 +1604,17 @@ async function addWidget() {
   NovusCore.requireAuth();
   const plant = await resolveActivePlant();
   applyPlantBranding(plant);
-  canEdit = NovusCore.isAdmin();
+  const role = (NovusCore.getUser() || {}).role;
+  canEdit = ['owner', 'admin', 'viewer'].includes(role);
+  canManage = NovusCore.isAdmin();
   document.getElementById('de-readonly').hidden = canEdit;
   const want = new URLSearchParams(location.search).get('dept');
   DEPT = DEPTS.find(d => d.sheet === want) || DEPTS[0];
   document.getElementById('de-date').addEventListener('change', e => { if (e.target.value) setDate(e.target.value); });
   await loadMetricSettings();
-  try {
-    const r = await fetch(plant.dataUrl + '?v=' + Date.now(), { cache: 'no-cache' });
-    if (r.ok) excelRows = await r.json();
+  try {                                        // workbook history (Settings → Workbook data)
+    const wb = await NovusDB.workbook.load();
+    if (wb.data) excelRows = wb.data;
   } catch (_) {}
   await setDate(todayStr());
   focusFirst();

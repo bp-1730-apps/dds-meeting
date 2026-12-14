@@ -394,40 +394,29 @@ window.NovusDB.leanDeptState = {
       .subscribe(),
 };
 
-// ── Dashboard Data (Power Automate → Supabase pipeline) ───────────────────
-// Replaces the SharePoint/XLSX fetch in dds-dashboard.html.
-// Power Automate writes rows here; the dashboard reads them.
-window.NovusDB.dashboardData = {
-
-  /** Fetch all rows for a specific sheet, most recent first */
-  getSheet: (sheetName) =>
-    _sb.from('dashboard_data')
-      .select('row_date, row_index, data')
-      .eq('sheet', sheetName)
-      .order('row_date', { ascending: false })
-      .limit(500),
-
-  /** Fetch all sheets in one call — returns array of all rows */
-  getAll: () =>
-    _sb.from('dashboard_data')
-      .select('sheet, row_date, row_index, data')
-      .order('row_date', { ascending: false })
-      .limit(5000),
-
-  /** Called by Power Automate to upsert rows (via Supabase REST API directly) */
-  upsertRows: (rows) =>
-    _sb.from('dashboard_data')
-      .upsert(rows, { onConflict: 'sheet,row_date,row_index' }),
-
-  /** Check when data was last synced */
-  lastSynced: async () => {
-    const { data } = await _sb.from('dashboard_data')
-      .select('synced_at')
-      .order('synced_at', { ascending: false })
-      .limit(1)
-      .single();
-    return data?.synced_at || null;
+// ── Workbook history (table workbook_sheets) ─────────────────────────────
+// One row per department sheet, holding the rows from the Excel workbook
+// (the same shape the old public dashboard-data.json had). Imported by an
+// owner/admin in Settings → Workbook data. Only signed-in members can read it.
+window.NovusDB.workbook = {
+  /** Returns { data: { synced_at, 'QA': [...], 'Production': [...], ... }, error } */
+  load: async () => {
+    const { data, error } = await _sb.from('workbook_sheets').select('sheet, rows, synced_at, updated_by, updated_at');
+    if (error) return { data: null, error };
+    if (!data || !data.length) return { data: null, error: null };
+    const out = { synced_at: null, imported_by: '', imported_at: null };
+    data.forEach(r => {
+      out[r.sheet] = r.rows || [];
+      if (!out.synced_at || (r.synced_at && r.synced_at > out.synced_at)) out.synced_at = r.synced_at;
+      if (!out.imported_at || r.updated_at > out.imported_at) { out.imported_at = r.updated_at; out.imported_by = r.updated_by; }
+    });
+    return { data: out, error: null };
   },
+  /** sheets = { 'QA': [rows], ... }. Replaces those sheets' stored rows. */
+  save: (sheets, syncedAt) =>
+    _sb.from('workbook_sheets').upsert(
+      Object.keys(sheets).map(k => ({ sheet: k, rows: sheets[k], synced_at: syncedAt || new Date().toISOString(), updated_at: new Date().toISOString() })),
+      { onConflict: 'sheet' }),
 };
 
 // ── Weekly KPIs ─────────────────────────────────────────────────────────
@@ -634,3 +623,34 @@ window.NovusDB.metrics = {
 // Remove one saved day for a department/line (used by Undo on the Data Entry page)
 window.NovusDB.entries.remove = (date, sheet, part) =>
   _sb.from('daily_entries').delete().eq('id', date + '|' + sheet + '|' + (part || ''));
+
+// ── Safety net: never let a failed save pass silently ─────────────────────
+// Supabase reports a refused or failed write as { error }, not by throwing,
+// so a page that forgot to check would still say "saved". Every write method
+// above (add, update, delete, save, …) is wrapped: on an error it shows a red
+// "Not saved" message. The result is returned unchanged, so pages that check
+// { error } themselves keep working. Pages with their own error messages set
+// window.NOVUS_OWN_ERRORS = true to avoid a second message.
+(function () {
+  const WRITE = /^(add|update|delete|remove|save|set|upsert|transfer)/i;
+  function report(err) {
+    if (window.NOVUS_OWN_ERRORS) return;
+    const msg = 'Not saved: ' + ((err && err.message) || 'the database refused the change') + '. Check your connection and try again.';
+    if (window.NovusCore && NovusCore.Toast && NovusCore.Toast.error) NovusCore.Toast.error(msg);
+    else console.error(msg);
+  }
+  Object.keys(window.NovusDB).forEach(group => {
+    const g = window.NovusDB[group];
+    if (!g || typeof g !== 'object') return;
+    Object.keys(g).forEach(name => {
+      const fn = g[name];
+      if (typeof fn !== 'function' || !WRITE.test(name)) return;
+      g[name] = function () {
+        let res;
+        try { res = fn.apply(this, arguments); } catch (e) { report(e); throw e; }
+        return Promise.resolve(res).then(r => { if (r && r.error) report(r.error); return r; },
+                                         e => { report(e); throw e; });
+      };
+    });
+  });
+})();

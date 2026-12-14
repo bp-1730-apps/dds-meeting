@@ -4,7 +4,7 @@ How it flows:
 
     weekly_KPIs.xlsx (OneDrive)  ->  upload_kpi_to_supabase.py  ->  Supabase table weekly_kpi_data  ->  Weekly KPIs page
 
-The page asks Supabase first, then falls back to kpi-data.json on the site, then to the built-in snapshot.
+The page reads Supabase (behind the sign-in). It no longer reads a kpi-data.json file on the site.
 It only switches to a source that is newer than what it already has. An open page updates itself (with a toast)
 when a new row lands.
 

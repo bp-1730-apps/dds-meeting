@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>How to use – Novus Foods Ops Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500&family=Permanent+Marker&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="novus-styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script src="supabase-config.js"></script>
+  <script src="novus-core.js"></script>
+  <script src="novus-settings.js"></script>
+  <script>
+    // ── Multi-plant config ──────────────────────────────────────────────
+    // Resolves which plant is active the same way dds-dashboard.html and
+    // hub.html do: URL ?plant=, then the last plant chosen in this
+    // browser, then plants.json's first entry. No "default plant" concept.
+    window.PLANTS_CONFIG_PROMISE = fetch('plants.json?v=' + Date.now(), { cache: 'no-cache' })
+      .then(r => r.json())
+      .catch(err => {
+        console.error('Could not load plants.json -- falling back to a single built-in plant:', err);
+        return { plants: [{ id: '1730', name: 'Novus Foods Plant 1730', shortLabel: 'Plant 1730' }] };
+      });
+
+    async function resolveActivePlant(){
+      const config = await window.PLANTS_CONFIG_PROMISE;
+      const plants = config.plants || [];
+      const urlId = new URLSearchParams(location.search).get('plant');
+      let storedId = null;
+      try { storedId = localStorage.getItem('novus_active_plant'); } catch(_) {}
+      const wantId = urlId || storedId;
+      const plant = plants.find(p => p.id === wantId) || plants[0];
+      window.PLANTS_CONFIG = config;
+      window.ACTIVE_PLANT = plant;
+      try { localStorage.setItem('novus_active_plant', plant.id); } catch(_) {}
+      return plant;
+    }
+
+    function applyPlantBranding(plant){
+      document.title = 'How to use – ' + plant.name;
+      const tag = document.getElementById('plant-tag');
+      if(tag) tag.textContent = plant.shortLabel || plant.name;
+    }
+  </script>
+  <style>
+    [hidden] { display: none !important; }
+    .hp-page { max-width: 760px; margin: 0 auto; padding: 22px 18px 70px; }
+    .hp-page h1 { font-size: 1.6rem; font-weight: 800; color: var(--text-1); letter-spacing: -.04em; display: flex; align-items: center; margin: 0 0 6px; }
+    .plant-tag { font-size: .72rem; font-weight: 700; color: var(--green-d); background: var(--green-xll); border: 1px solid var(--green-ll); padding: 3px 10px; border-radius: 20px; margin-left: 12px; letter-spacing: 0; }
+    .hp-lead { color: var(--text-2); font-size: .95rem; margin: 0 0 16px; }
+    .hp-you { background: var(--green-xll); border: 1px solid var(--green-ll); border-radius: 12px; padding: 12px 16px; font-size: .92rem; color: var(--text-1); margin-bottom: 16px; }
+    .hp-toc { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .hp-toc a { font-size: .82rem; font-weight: 700; padding: 7px 12px; border-radius: 20px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-1); text-decoration: none; }
+    .hp-toc a:hover { background: var(--surface-3); }
+    .hp-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--ns-radius, 12px); padding: 18px 20px; margin-bottom: 14px; scroll-margin-top: 80px; }
+    .hp-card h2 { font-size: 1.05rem; font-weight: 800; color: var(--text-1); margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+    .hp-who { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); background: var(--surface-3); padding: 2px 8px; border-radius: 10px; }
+    .hp-card p { font-size: .92rem; color: var(--text-2); line-height: 1.55; margin: 6px 0; }
+    .hp-card ol, .hp-card ul { margin: 8px 0 4px; padding-left: 22px; font-size: .92rem; color: var(--text-1); line-height: 1.6; }
+    .hp-card li { margin: 3px 0; }
+    .hp-card a { color: var(--accent, #1d4ed8); font-weight: 600; }
+    .hp-tip { background: var(--surface-2); border-left: 3px solid var(--green); border-radius: 6px; padding: 8px 12px; font-size: .86rem; color: var(--text-2); margin-top: 10px; }
+    .hp-card.mine { border-color: var(--green-ll); box-shadow: 0 0 0 2px var(--green-xll); }
+    kbd { font-family: var(--mono, monospace); font-size: .78rem; background: var(--surface-3); border: 1px solid var(--border-2); border-radius: 4px; padding: 0 5px; }
+  </style>
+</head>
+<body>
+<!-- ══ COMMAND CENTER HEADER ══════════════════════════════════════════════ -->
+<header class="cmd-header">
+  <div class="cmd-left">
+    <a href="hub.html" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--text-3);font-size:.8rem;font-weight:600;padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:var(--surface);transition:background .1s,color .1s;" onmouseenter="this.style.background='var(--surface-3)';this.style.color='var(--text-1)'" onmouseleave="this.style.background='var(--surface)';this.style.color='var(--text-3)'">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    Hub
+    </a>
+    <a href="dds-announcements.html">
+      <img src="novus-logo.png" alt="Novus Foods" class="cmd-logo">
+    </a>
+    <div class="cmd-divider"></div>
+        <nav class="cmd-nav">
+      <a class="cmd-tab" href="dds-announcements.html">Announcements</a>
+      <a class="cmd-tab" href="dds-dashboard.html">Dashboard</a>
+      <a class="cmd-tab" href="weekly-kpis.html">Weekly KPIs</a>
+      <a class="cmd-tab" href="play-call.html">Play Call</a>
+    </nav>
+  </div>
+  <div class="cmd-right">
+    <!-- ··· More menu -->
+    <div class="cmd-more-wrap" id="more-wrap">
+      <button class="btn-cmd-icon" id="btn-more" onclick="toggleMore(event)" title="More options">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg>
+      </button>
+      <div class="more-dropdown hidden" id="more-dropdown">
+        <div class="sd-group-label">Quick Access</div>
+        <button class="sd-item" onclick="NovusCore.showNeedsAction();closeMore()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Needs Action
+        </button>
+        <button class="sd-item" onclick="NovusCore.showRules();closeMore()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Rules of Engagement
+        </button>
+        <button class="sd-item" onclick="NovusCore.showCoreValues();closeMore()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Core Values
+        </button>
+        <button class="sd-item" onclick="NovusCore.showHelp();closeMore()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Help & FAQ
+        </button>
+        <button class="sd-item" onclick="NovusCore.showMaintenance();closeMore()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          Maintenance
+        </button>
+        <div class="sd-divider"></div>
+        <div class="sd-group-label">Session</div>
+        <button class="sd-item sd-item-danger" onclick="NovusCore.logout()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Logout
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="hp-page">
+  <h1>How to use the Ops Hub <span class="plant-tag" id="plant-tag"></span></h1>
+  <p class="hp-lead">Five short guides. Each takes about a minute.</p>
+  <div class="hp-you" id="hp-you" hidden></div>
+
+  <nav class="hp-toc" aria-label="Guides">
+    <a href="#t-start">1 · Getting in</a>
+    <a href="#t-enter">2 · Entering numbers</a>
+    <a href="#t-read">3 · Reading the dashboard</a>
+    <a href="#t-meeting">4 · During the meeting</a>
+    <a href="#t-admin">5 · For admins &amp; the owner</a>
+  </nav>
+
+  <section class="hp-card" id="t-start" data-for="all">
+    <h2>1 · Getting in <span class="hp-who">Everyone</span></h2>
+    <ol>
+      <li>On the sign-in page, click <b>Request access</b>. Use your Novus Foods work email and pick a password.</li>
+      <li>Wait for the owner to approve you. Until then you can't see anything.</li>
+      <li>After approval, sign in with the same email and password.</li>
+    </ol>
+    <p>Forgot your password? Ask the owner to reset it. To change your name or password yourself, open <b>··· → My account</b>.</p>
+  </section>
+
+  <section class="hp-card" id="t-enter" data-for="owner admin viewer">
+    <h2>2 · Entering your department's numbers <span class="hp-who">Everyone</span></h2>
+    <ol>
+      <li>Open <a href="data-entry.html">Data Entry</a>. It starts on today. Use <b>◀ ▶</b> at the top for another day.</li>
+      <li>Pick your department on the left. A ✓ means it's already saved for that day.</li>
+      <li>Type the numbers. Production has a column per line; Warehouse and Inventory have one per site. Leave a box empty if you don't have the number.</li>
+      <li>Fix anything <b>red</b>. For anything <b>amber</b>, either correct it or click <b>It's correct</b>.</li>
+      <li>Click <b>Save</b> on the right. You can <b>Undo</b> for a few seconds after.</li>
+    </ol>
+    <p>Percents are typed as you'd say them: <b>96.5</b>, not 0.965. Fill rates, attainment and other worked-out numbers fill in by themselves.</p>
+    <div class="hp-tip"><b>Shortcuts:</b> <kbd>Enter</kbd> moves down a column · <kbd>Ctrl</kbd>+<kbd>S</kbd> saves · <b>Copy last values</b> fills empty boxes with the last saved numbers (check them before saving). If you get interrupted, your typing is kept on that computer until you save.</div>
+    <div class="hp-tip"><b>Made a mistake?</b> Go back to that day, change the number and save again. Only the boxes you changed are updated, and every change is recorded in the department's <b>Change log</b>.</div>
+  </section>
+
+  <section class="hp-card" id="t-read" data-for="all">
+    <h2>3 · Reading the dashboard <span class="hp-who">Everyone</span></h2>
+    <ul>
+      <li>The colored <b>status bar</b> under the menu sums up the plant: green, amber or red, based on OEE and Code Reds.</li>
+      <li>Each panel shows <b>"Data: date"</b> under its title. An amber date with ⚠ means that department is behind the others.</li>
+      <li>The badge at the top right says how current the data is. Yesterday's numbers in the morning count as up to date.</li>
+      <li><b>Yesterday's Performance</b> has a date picker: it changes OEE, downtime and Code Red/Yellow (from L2L) to any day.</li>
+      <li>Hover over any chart to see exact values. A dashed line is the goal.</li>
+    </ul>
+    <p>Numbers can't be typed on the dashboard. To fix one, correct it in <a href="data-entry.html">Data Entry</a>.</p>
+  </section>
+
+  <section class="hp-card" id="t-meeting" data-for="all">
+    <h2>4 · During the meeting <span class="hp-who">Everyone</span></h2>
+    <ul>
+      <li><a href="dds-announcements.html">Announcements</a>: news for the whole plant.</li>
+      <li><a href="play-call.html">Play Call</a>: tasks assigned to a manager. Mark them done when finished.</li>
+      <li><b>··· → Needs Action</b>: log an action item with an owner. Everyone sees it right away.</li>
+      <li><a href="weekly-kpis.html">Weekly KPIs</a>: the weekly scorecard.</li>
+    </ul>
+    <p>Everything here is shared: what one person adds or deletes, everyone sees.</p>
+    <div class="hp-tip">If a red <b>"Not saved"</b> message appears, your change didn't go through. Usually it's the connection. Try again.</div>
+  </section>
+
+  <section class="hp-card" id="t-admin" data-for="owner admin">
+    <h2>5 · For admins &amp; the owner <span class="hp-who">Admin · Owner</span></h2>
+    <ul>
+      <li><b>Add or change a metric:</b> Data Entry → <b>⚙ Metrics</b>. Rename it, set a goal (at least / at most), hide it, or add a new one. Hiding never deletes saved numbers.</li>
+      <li><b>Put a metric on the dashboard:</b> in ⚙ Metrics → Edit → Dashboard, pick a number card or a chart and which panel it goes on.</li>
+      <li><b>Plant-wide look and rules:</b> <b>··· → Settings</b> (colors, menu tabs, status bar limits, banner, kiosk/TV mode).</li>
+      <li><b>Excel history:</b> Settings → <b>Workbook data</b>. Choose the workbook (.xlsx), check the row counts, then click <b>Import</b>.</li>
+    </ul>
+    <p><b>Owner only:</b> <b>··· → Users</b> shows who's waiting. Approve them as <b>Viewer</b> (enters numbers) or <b>Admin</b> (also changes setup). You can also reset passwords, turn accounts off, or hand over ownership there.</p>
+  </section>
+
+  <p class="hp-lead" style="margin-top:20px">More questions? <a href="javascript:void(0)" onclick="NovusCore.showHelp()">Open the FAQ</a>.</p>
+</main>
+
+<script>
+(async function start() {
+  NovusCore.requireAuth();
+  const plant = await resolveActivePlant();
+  applyPlantBranding(plant);
+  const u = NovusCore.getUser() || {};
+  const TEXT = {
+    owner:  'You\'re the <b>owner</b>: you can do everything. Guides 2 and 5 are most useful for you.',
+    admin:  'You\'re an <b>admin</b>: you enter numbers and can change metrics, dashboard cards and Settings. See guides 2 and 5.',
+    viewer: 'You\'re a <b>viewer</b>: you can enter and correct your department\'s daily numbers. Start with guide 2.',
+  };
+  const box = document.getElementById('hp-you');
+  if (TEXT[u.role]) { box.innerHTML = TEXT[u.role]; box.hidden = false; }      // fixed text only, never typed text
+  document.querySelectorAll('.hp-card').forEach(c => {
+    const f = c.dataset.for;
+    if (f !== 'all' && f.split(' ').includes(u.role)) c.classList.add('mine');
+  });
+  if (location.hash) { const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
+})();
+</script>
+</body>
+</html>

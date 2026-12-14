@@ -1468,3 +1468,7 @@ input::placeholder, textarea::placeholder { color: var(--text-4); }
 .nm-total td { font-weight:700; color:var(--text-1); border-top:2px solid var(--border); }
 .nm-empty { text-align:center !important; color:var(--text-4); }
 .nm-range { text-transform:none; letter-spacing:0; font-weight:500; margin-left:6px; color:var(--text-4); }
+
+/* Date line under each dashboard panel header ("Data: Dec 11, 2026"). */
+.panel-date { padding: 6px 18px 0; font-size: .72rem; font-weight: 600; color: var(--ink3, #5b6b63); letter-spacing: .01em; }
+.panel-date.stale { color: #b45309; }

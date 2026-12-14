@@ -30,8 +30,6 @@
         return {
           plants: [{
             id: '1730', name: 'Novus Foods Plant 1730', shortLabel: 'Plant 1730',
-            dataUrl: 'https://albertstevenmendoza-byte.github.io/Novus-Foods-1730/dashboard-data.json',
-            l2lDataUrl: 'https://albertstevenmendoza-byte.github.io/Novus-Foods-1730/l2l-data.json',
             lines: ['2A','PL1','MP4','PXM6','PL2','2E']
           }]
         };
@@ -392,15 +390,11 @@
 
         <!-- Data settings -->
         <div class="sd-group-label">Data</div>
-        <label class="sd-item" style="cursor:pointer;">
+        <!-- Admin-only: the workbook import lives in Settings (saved for everyone) -->
+        <a class="sd-item" id="btn-import-wb" href="settings.html#sec-workbook" style="display:none;text-decoration:none;color:inherit;">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-          Upload XLSX (fallback)
-          <input type="file" id="file-upload" accept=".xlsx,.xls" style="display:none" onchange="handleUpload(event);closeMore()">
-        </label>
-        <button class="sd-item sd-item-danger" onclick="clearManuals();closeMore()">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.65"/></svg>
-          Clear Manual Overrides
-        </button>
+          Import workbook…
+        </a>
         <!-- Admin-only -- visibility toggled in applyRoleAccess() -->
         <button class="sd-item" id="btn-manage-widgets" style="display:none;" onclick="openWidgetsModal();closeMore()">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -488,9 +482,9 @@
       <div class="panel-date" id="date-safety">—</div>
       <div class="panel-body">
         <div class="metric-row">
-          <div class="metric-box"><div class="metric-label">Days Without Incident</div><div class="metric-value" id="days-incident" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Near Misses</div><div class="metric-value" id="near-misses" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Safety Audits</div><div class="metric-value" id="safety-audits" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Days Without Incident</div><div class="metric-value" id="days-incident">—</div></div>
+          <div class="metric-box"><div class="metric-label">Near Misses</div><div class="metric-value" id="near-misses">—</div></div>
+          <div class="metric-box"><div class="metric-label">Safety Audits</div><div class="metric-value" id="safety-audits">—</div></div>
         </div>
         <div class="nm-breakdown" id="nm-breakdown">
           <div class="nm-title">Near Misses by Department <span class="nm-range" id="nm-range"></span></div>
@@ -509,10 +503,10 @@
       <div class="panel-date" id="date-quality">—</div>
       <div class="panel-body">
         <div class="metric-row">
-          <div class="metric-box"><div class="metric-label">Holds</div><div class="metric-value" id="holds" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Holds / COA</div><div class="metric-value" id="holds-coa" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">PEM %</div><div class="metric-value" id="pem" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Complaints</div><div class="metric-value" id="complaints" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Holds</div><div class="metric-value" id="holds">—</div></div>
+          <div class="metric-box"><div class="metric-label">Holds / COA</div><div class="metric-value" id="holds-coa">—</div></div>
+          <div class="metric-box"><div class="metric-label">PEM %</div><div class="metric-value" id="pem">—</div></div>
+          <div class="metric-box"><div class="metric-label">Complaints</div><div class="metric-value" id="complaints">—</div></div>
         </div>
       </div>
       <div class="resizer"></div>
@@ -535,11 +529,11 @@
                 <input type="date" id="prod-date-picker" onchange="setProdDate(this.value)" style="font:inherit;padding:2px 6px;">
                 <a href="javascript:void(0)" onclick="setProdDate(null)" style="text-decoration:underline;cursor:pointer;">Use latest</a>
               </div>
-              <div style="margin-top:4px;font-size:10px;opacity:.7;">Applies to OEE / Downtime / Code Red / Code Yellow only — defaults to yesterday. Attainment, Start Up, CIL &amp; pounds always show Power Automate's latest day</div>
+              <div style="margin-top:4px;font-size:10px;opacity:.75;">This date sets OEE, Downtime, Code Red and Code Yellow (from L2L). Pounds, Attainment, Start Up and CIL show the latest day entered: <b id="pa-date-label">—</b></div>
             </div>
             <div class="metric-row">
-              <div class="metric-box"><div class="metric-label">Code Red</div><div class="metric-value" id="code-red" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-              <div class="metric-box"><div class="metric-label">Code Yellow</div><div class="metric-value" id="code-yellow" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+              <div class="metric-box"><div class="metric-label">Code Red</div><div class="metric-value" id="code-red">—</div></div>
+              <div class="metric-box"><div class="metric-label">Code Yellow</div><div class="metric-value" id="code-yellow">—</div></div>
               <div style="flex:2"><div class="section-label">Top Downtime Drivers</div><div class="drivers-box alert" id="top-drivers">Scanning data…</div></div>
             </div>
             <div class="split-row" style="margin-top:12px;">
@@ -547,10 +541,10 @@
             </div>
             <div class="split-row" style="margin-top:12px;">
               <div class="metric-row" style="margin-top:12px; width: 500px;">
-                <div class="metric-box"><div class="metric-label">Pounds Planned</div><div class="metric-value" id="pounds-planned" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+                <div class="metric-box"><div class="metric-label">Pounds Planned</div><div class="metric-value" id="pounds-planned">—</div></div>
               </div>
               <div class="metric-row" style="margin-top:12px; width:500px;">
-                <div class="metric-box"><div class="metric-label">Pounds Produced</div><div class="metric-value" id="pounds-produced" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+                <div class="metric-box"><div class="metric-label">Pounds Produced</div><div class="metric-value" id="pounds-produced">—</div></div>
               </div>
             </div>
           </div>
@@ -565,11 +559,11 @@
       <div class="panel-date" id="date-sanitation">—</div>
       <div class="panel-body">
         <div class="metric-row">
-          <div class="metric-box"><div class="metric-label">Pre-Op %</div><div class="metric-value" id="san-preop" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">MSS %</div><div class="metric-value" id="san-mss" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Pre-Op %</div><div class="metric-value" id="san-preop">—</div></div>
+          <div class="metric-box"><div class="metric-label">MSS %</div><div class="metric-value" id="san-mss">—</div></div>
         </div>
         <div class="section-label">Sanitation Notes</div>
-        <div class="drivers-box" id="san-notes" contenteditable="true" oninput="saveManual(this.id)" style="min-height:60px;">—</div>
+        <div class="drivers-box" id="san-notes" style="min-height:60px;">—</div>
       </div>
       <div class="resizer"></div>
     </div>
@@ -582,10 +576,10 @@
         <table class="data-table">
           <thead><tr><th>Metric</th><th>Direct</th><th>Indirect</th></tr></thead>
           <tbody>
-            <tr><td>Cost / Lb</td><td id="cost-direct" contenteditable="true" oninput="saveManual(this.id)">—</td><td id="cost-indirect" contenteditable="true" oninput="saveManual(this.id)">—</td></tr>
-            <tr><td>Lb / hr</td><td id="pound-hr-direct" contenteditable="true" oninput="saveManual(this.id)">—</td><td id="pound-hr-indirect" contenteditable="true" oninput="saveManual(this.id)">—</td></tr>
-            <tr><td>Proj. Conversion</td><td colspan="2" id="conversion-costs" contenteditable="true" oninput="saveManual(this.id)">—</td></tr>
-            <tr><td>Lbs Produced</td><td colspan="2" id="pounds-prod" contenteditable="true" oninput="saveManual(this.id)">—</td></tr>
+            <tr><td>Cost / Lb</td><td id="cost-direct">—</td><td id="cost-indirect">—</td></tr>
+            <tr><td>Lb / hr</td><td id="pound-hr-direct">—</td><td id="pound-hr-indirect">—</td></tr>
+            <tr><td>Proj. Conversion</td><td colspan="2" id="conversion-costs">—</td></tr>
+            <tr><td>Lbs Produced</td><td colspan="2" id="pounds-prod">—</td></tr>
           </tbody>
         </table>
         <div><div class="section-label">OT Trend by Dept — Last 30 Days</div><div class="chart-wrap" style="height:185px;"><canvas id="costs-ot-chart"></canvas></div></div>
@@ -599,9 +593,9 @@
       <div class="panel-date" id="date-hr">—</div>
       <div class="panel-body">
         <div class="metric-row">
-          <div class="metric-box"><div class="metric-label">Trainings Complete</div><div class="metric-value" id="trainings" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Headcount Total</div><div class="metric-value" id="headcount" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Meal Penalties</div><div class="metric-value" id="meal-penalties" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Trainings Complete</div><div class="metric-value" id="trainings">—</div></div>
+          <div class="metric-box"><div class="metric-label">Headcount Total</div><div class="metric-value" id="headcount">—</div></div>
+          <div class="metric-box"><div class="metric-label">Meal Penalties</div><div class="metric-value" id="meal-penalties">—</div></div>
         </div>
         <div class="section-label">Trainings Completion</div>
         <div class="chart-wrap" style="height:155px;"><canvas id="hr-chart"></canvas></div>
@@ -615,8 +609,8 @@
       <div class="panel-date" id="date-sap">—</div>
       <div class="panel-body">
         <div class="metric-row">
-          <div class="metric-box"><div class="metric-label">Open Process Orders</div><div class="metric-value" id="proc-orders" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Warehouse Tasks</div><div class="metric-value" id="warehouse-tasks" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Open Process Orders</div><div class="metric-value" id="proc-orders">—</div></div>
+          <div class="metric-box"><div class="metric-label">Warehouse Tasks</div><div class="metric-value" id="warehouse-tasks">—</div></div>
         </div>
         <div class="chart-wrap" style="height:115px;"><canvas id="sap-orders-chart"></canvas></div>
         <div class="chart-wrap" style="height:115px;"><canvas id="sap-teco-chart"></canvas></div>
@@ -632,30 +626,30 @@
       <div class="panel-body">
         <div class="col-label">Buena Park — all customers</div>
         <div class="metric-row">
-          <div class="metric-box"><div class="metric-label">Fill Rate %</div><div class="metric-value" id="wh-fill" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Cases Shipped</div><div class="metric-value" id="wh-shipped" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Fill Rate %</div><div class="metric-value" id="wh-fill">—</div></div>
+          <div class="metric-box"><div class="metric-label">Cases Shipped</div><div class="metric-value" id="wh-shipped">—</div></div>
         </div>
         <div class="metric-row">
-          <div class="metric-box"><div class="metric-label">Cases Scheduled</div><div class="metric-value" id="wh-scheduled" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Cases Scheduled</div><div class="metric-value" id="wh-scheduled">—</div></div>
           <div></div>
         </div>
         <div class="col-label">Walmart (ships from Buena Park)</div>
         <div class="metric-row">
-          <div class="metric-box"><div class="metric-label">Walmart Fill Rate %</div><div class="metric-value" id="wh-wm-fill" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Walmart Cases Shipped</div><div class="metric-value" id="wh-wm-shipped" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Walmart Fill Rate %</div><div class="metric-value" id="wh-wm-fill">—</div></div>
+          <div class="metric-box"><div class="metric-label">Walmart Cases Shipped</div><div class="metric-value" id="wh-wm-shipped">—</div></div>
         </div>
         <div class="metric-row">
-          <div class="metric-box"><div class="metric-label">Walmart Cases Scheduled</div><div class="metric-value" id="wh-wm-scheduled" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Walmart Cases Scheduled</div><div class="metric-value" id="wh-wm-scheduled">—</div></div>
           <div></div>
         </div>
         <div class="col-label">Cerritos</div>
         <div class="metric-row">
-          <div class="metric-box"><div class="metric-label">Cerritos Fill Rate %</div><div class="metric-value" id="wh-ce-fill" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Cerritos Cases Shipped</div><div class="metric-value" id="wh-ce-shipped" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Cerritos Fill Rate %</div><div class="metric-value" id="wh-ce-fill">—</div></div>
+          <div class="metric-box"><div class="metric-label">Cerritos Cases Shipped</div><div class="metric-value" id="wh-ce-shipped">—</div></div>
         </div>
         <div class="metric-box" style="background:var(--green-xll);border-color:var(--green-ll);text-align:center;padding:10px;">
           <div class="metric-label" style="color:var(--green-d);font-weight:800;">CPMH — Cases / Man Hour</div>
-          <div class="metric-value" id="wh-cpmh" style="color:var(--green-d);" contenteditable="true" oninput="saveManual(this.id)">—</div>
+          <div class="metric-value" id="wh-cpmh" style="color:var(--green-d);">—</div>
         </div>
         <div class="chart-wrap" style="height:115px;"><canvas id="wh-fill-chart"></canvas></div>
         <div class="chart-wrap" style="height:115px;"><canvas id="wh-wm-chart"></canvas></div>
@@ -672,15 +666,15 @@
         <div class="split-row">
           <div class="split-col">
             <div class="col-label">Buena Park</div>
-            <div class="metric-box"><div class="metric-label">Bins Counted</div><div class="metric-value" id="inv-bp-bins" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-            <div class="metric-box"><div class="metric-label">Materials Counted</div><div class="metric-value" id="inv-bp-materials" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-            <div class="metric-box"><div class="metric-label">Adjustments</div><div class="metric-value" id="inv-bp-variants" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+            <div class="metric-box"><div class="metric-label">Bins Counted</div><div class="metric-value" id="inv-bp-bins">—</div></div>
+            <div class="metric-box"><div class="metric-label">Materials Counted</div><div class="metric-value" id="inv-bp-materials">—</div></div>
+            <div class="metric-box"><div class="metric-label">Adjustments</div><div class="metric-value" id="inv-bp-variants">—</div></div>
           </div>
           <div class="split-col">
             <div class="col-label">Cerritos</div>
-            <div class="metric-box"><div class="metric-label">Bins Counted</div><div class="metric-value" id="inv-ce-bins" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-            <div class="metric-box"><div class="metric-label">Materials Counted</div><div class="metric-value" id="inv-ce-materials" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-            <div class="metric-box"><div class="metric-label">Adjustments</div><div class="metric-value" id="inv-ce-variants" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+            <div class="metric-box"><div class="metric-label">Bins Counted</div><div class="metric-value" id="inv-ce-bins">—</div></div>
+            <div class="metric-box"><div class="metric-label">Materials Counted</div><div class="metric-value" id="inv-ce-materials">—</div></div>
+            <div class="metric-box"><div class="metric-label">Adjustments</div><div class="metric-value" id="inv-ce-variants">—</div></div>
           </div>
         </div>
         <div><div class="section-label">Notes</div><div class="drivers-box" id="inv-notes">—</div></div>
@@ -699,10 +693,6 @@
     </div>
   </div><!-- /dash-grid -->
 
-  <!-- Clear Overrides utility -->
-  <div style="text-align:right;margin-bottom:24px;">
-    <button class="btn btn-ghost" onclick="clearManuals()" style="font-size:.75rem;">↺ Clear Manual Overrides</button>
-  </div>
 </div>
 
 <script>
@@ -722,7 +712,7 @@ function toDS(d){if(!d||isNaN(d.getTime()))return null;return`${d.getUTCFullYear
 // This is the default for apiDs (L2L-owned fields) below; the date picker
 // can still override it to look at any other day.
 function yesterdayStr(){const t=new Date();t.setDate(t.getDate()-1);return`${t.getFullYear()}-${p2(t.getMonth()+1)}-${p2(t.getDate())}`;}
-function parseDate(val){if(val==null||val==='')return null;const n=Number(val);if(!isNaN(n)&&val!=='')return new Date((n-25569)*86400*1000);const d=new Date(val);return isNaN(d.getTime())?null:new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));}
+function parseDate(val){if(val==null||val==='')return null;const n=Number(val);if(!isNaN(n)&&val!=='')return new Date((n-25569)*86400*1000);const iso=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(val).trim());if(iso)return new Date(Date.UTC(+iso[1],iso[2]-1,+iso[3]));/* 'YYYY-MM-DD' = that calendar day, never shifted by time zone */const d=new Date(val);return isNaN(d.getTime())?null:new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));}
 function valByKey(row,field){if(!row)return null;const key=Object.keys(row).find(k=>k.trim().toLowerCase()===field.toLowerCase()||k.trim().toLowerCase().replace(/\s/g,'')===field.toLowerCase().replace(/\s/g,''));const v=row[key??field];if(v===''||v==null||String(v).includes('#')||v==='DNR')return null;return v;}
 function getLatestDate(data,reqField=null){let max=0;const limit=new Date();limit.setDate(limit.getDate()+7);data.forEach(row=>{const d=parseDate(row.Date);if(!d||isNaN(d.getTime())||d>=limit)return;if(reqField&&(valByKey(row,reqField)==null||valByKey(row,reqField)===''))return;if(d.getTime()>max)max=d.getTime();});if(!max)return null;const obj=new Date(max);return{str:toDS(obj),obj};}
 function setDateEl(id,result){const el=document.getElementById(id);if(!el)return null;if(!result){el.textContent='No Data';el.classList.add('stale');return null;}if(!GLOBAL_MAX_DATE||result.str>GLOBAL_MAX_DATE)GLOBAL_MAX_DATE=result.str;const d=new Date(result.obj.getUTCFullYear(),result.obj.getUTCMonth(),result.obj.getUTCDate());el.textContent=`Data: ${d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}`;return result.str;}
@@ -863,7 +853,9 @@ function renderDashboard(){
 
   const hdrEl=document.getElementById('date-header');if(hdrEl)hdrEl.textContent=`Today: ${TODAY.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}`;
   const todEl=document.getElementById('today-date-label');if(todEl)todEl.textContent=TODAY.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
-  if(paDs){const yEl=document.getElementById('yesterday-date-label');if(yEl){const dObj=parseDate(paDs);yEl.textContent=dObj?new Date(dObj.getUTCFullYear(),dObj.getUTCMonth(),dObj.getUTCDate()).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'—';}}
+  {const nice=ds=>{const dObj=ds?parseDate(ds):null;return dObj?new Date(dObj.getUTCFullYear(),dObj.getUTCMonth(),dObj.getUTCDate()).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}):'—';};
+   const yEl=document.getElementById('yesterday-date-label');if(yEl)yEl.textContent=nice(apiDs);
+   const pEl=document.getElementById('pa-date-label');if(pEl)pEl.textContent=nice(paDs);}
 
   [['date-safety',dHR],['date-quality',dQA],['date-costs',dFin],['date-hr',dHR],['date-sap',dSAP],['date-warehouse',dWH],['date-inventory',dInv]].forEach(([id,d])=>checkStale(id,d));
 
@@ -950,9 +942,11 @@ const MANUAL_IDS=['days-incident','near-misses','safety-audits','meal-penalties'
 // Namespaced per plant so two plants sharing this one page/origin never
 // bleed manual overrides into each other.
 function manualKey(id){return 'dds_m_'+((window.ACTIVE_PLANT&&window.ACTIVE_PLANT.id)||'default')+'_'+id;}
-function saveManual(id){localStorage.setItem(manualKey(id),document.getElementById(id).innerText);}
-function loadManuals(){MANUAL_IDS.forEach(id=>{const v=localStorage.getItem(manualKey(id));if(v){const el=document.getElementById(id);if(el)el.innerText=v;}});}
-function clearManuals(){if(!confirm('Clear all manual overrides?'))return;MANUAL_IDS.forEach(id=>localStorage.removeItem(manualKey(id)));renderDashboard();}
+// Typing over dashboard numbers was removed: a typed value stayed in one
+// browser and hid the real number from then on. Numbers are corrected on the
+// Data Entry page instead. This clears any typed values left from before.
+function loadManuals(){MANUAL_IDS.forEach(id=>{try{localStorage.removeItem(manualKey(id));}catch(_){}});}
+
 
 // Lets a user pin the Production Summary (OEE/Attainment/DT/Start Up/CIL/pounds/
 // top drivers) to an exact date instead of relying on auto-detecting Power
@@ -989,9 +983,14 @@ function updateFreshnessBadge(){
 
   // Parse the latest data date from the workbook
   const dateParts=GLOBAL_MAX_DATE.split('-');
-  const dataDate=new Date(Date.UTC(+dateParts[0],+dateParts[1]-1,+dateParts[2]));
+  // Measure from the END of the data day, local time: yesterday's complete
+  // numbers at the morning meeting are current, not "33h old".
+  const dataDate=new Date(+dateParts[0],+dateParts[1]-1,+dateParts[2]);
+  const dayEnd=new Date(+dateParts[0],+dateParts[1]-1,+dateParts[2]+1);
   const now=new Date();
-  const hoursOld=(now-dataDate)/(1000*60*60);
+  let hoursOld=Math.max(0,(now-dayEnd)/(1000*60*60));
+  // Monday showing Friday's numbers: the weekend doesn't count
+  if(now.getDay()===1&&dataDate.getDay()===5)hoursOld=Math.max(0,hoursOld-48);
 
   const fmt=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
 
@@ -1096,6 +1095,8 @@ function applyRoleAccess(){
   });
   const btnW=document.getElementById('btn-manage-widgets');
   if(btnW) btnW.style.display=isAdmin?'':'none';
+  const btnI=document.getElementById('btn-import-wb');
+  if(btnI) btnI.style.display=isAdmin?'':'none';
   // Re-render so admin-only "×" remove buttons on custom widgets appear/
   // disappear immediately on a role change, without a full data refetch.
   if(typeof renderCustomWidgets==='function') renderCustomWidgets();
@@ -1231,24 +1232,16 @@ async function fetchFromSharePoint(){
   if(btn) btn.disabled = true;
   setSpBar('Loading dashboard data…', '', true);
   try {
-    // The `?v=` cache-buster is load-bearing, not decorative: GitHub Pages
-    // sits behind a CDN that has been observed serving this exact URL's
-    // response days stale even with `cache: 'no-cache'` set (that option
-    // only controls how *this browser* uses its own cache -- it can't force
-    // an upstream CDN edge to revalidate). A timestamp query param makes
-    // every load a distinct URL, so there's nothing cached to serve.
     if(!window.ACTIVE_PLANT) await resolveActivePlant();
-    const plant = window.ACTIVE_PLANT;
-    // Excel / Power Automate numbers (optional). Once every department enters
-    // its numbers on the Data Entry page, this file can be deleted from the
-    // site and the dashboard runs on Supabase alone.
+    // Excel workbook history, imported in Settings → Workbook data. It lives
+    // in Supabase, so only signed-in members can read it.
     let json = { synced_at: null };
-    if (plant.dataUrl) {
-      try {
-        const res = await fetch(plant.dataUrl + '?v=' + Date.now(), { cache: 'no-cache' });
-        if (res.ok) json = await res.json();
-      } catch (_) { /* no Excel file: fine */ }
-    }
+    try {
+      const wb = await NovusDB.workbook.load();
+      if (wb.error) throw wb.error;
+      if (wb.data) json = wb.data;
+    } catch (e) { console.warn('Workbook history not loaded (non-fatal):', e); }
+    delete json.imported_by; delete json.imported_at;
     _dashData = {};
     Object.keys(json).forEach(k => {
       if(k !== 'synced_at') _dashData[k] = json[k];
@@ -1305,7 +1298,7 @@ async function fetchFromSharePoint(){
       ? new Date(json.synced_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
       : 'unknown';
     document.getElementById('sp-time').textContent = 'Loaded ' + new Date().toLocaleTimeString();
-    setSpBar('✓ Dashboard loaded' + (json.synced_at ? ' · Excel data synced ' + syncedAt : ' · from Data Entry and L2L'), 'success', false);
+    setSpBar('✓ Dashboard loaded' + (json.synced_at ? ' · workbook data from ' + syncedAt : ' · from Data Entry and L2L'), 'success', false);
     NovusCore.Toast.success('Dashboard updated ✓');
     hlLoad(); // refresh highlights too
   } catch(err) {

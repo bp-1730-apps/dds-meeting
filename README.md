@@ -1,13 +1,14 @@
 # Novus Ops Hub — Plant 1730, Buena Park
 
 A set of web pages for the plant's daily DDS meeting, weekly staff meeting and KPIs.
-Hosted free on GitHub Pages; data comes from Supabase, Power Automate and L2L.
+Hosted free on GitHub Pages; all data lives in Supabase, behind the sign-in (Data Entry, the imported Excel history, and L2L).
 
 ## Pages
 
 | Page | File | What it's for |
 |---|---|---|
 | Login | `index.html` | Sign in, or request an account (the owner approves it) |
+| How to use | `help.html` | Five one-minute guides for users (··· → How to use) |
 | My account | `account.html` | Change your own name and password |
 | Hub | `hub.html` | Start page; opens the DDS |
 | Announcements | `dds-announcements.html` | DDS announcement cards |
@@ -18,7 +19,7 @@ Hosted free on GitHub Pages; data comes from Supabase, Power Automate and L2L.
 | Needs Action | `needs-action.html` | Open action items |
 | Weekly Staff Meeting | `weekly-staff-meeting.html` | Department updates and lean ideas |
 | Lean Initiatives | `lean-initiatives.html` | Every lean idea across departments, with savings totals |
-| Settings (admins) | `settings.html` | Layout, tabs, status rules, banner, kiosk/TV mode; Users (owner) |
+| Settings (admins) | `settings.html` | Layout, tabs, status rules, banner, kiosk/TV mode, **Workbook data** (Excel import); Users (owner) |
 
 Shared files every page loads: `novus-styles.css`, `novus-core.js`, `novus-settings.js`,
 `novus-interactions.js`, `supabase-config.js`.
@@ -80,8 +81,11 @@ top folder only (keep `.github/workflows/l2l-sync.yml`), `README (6).md`, `READM
 `dashboard-data (1).json` … `(7)`, `l2l-data (1).json` … `(6)`, every `.pyc` file, `__pycache__`,
 and the `1710`, `1720`, `1740` folders.
 
-**Delete later:** `dashboard-data.json` (Power Automate's Excel copy) is still public. Once every
-department enters on the Data Entry page, turn off the flow and delete it. The dashboard works without it.
+**Move the Excel history in, then delete it:** `dashboard-data.json` (Power Automate's Excel copy) is
+public, so anyone with the link can read it. Download it first (open it → **Download raw file**), then
+in the app: **··· → Settings → Workbook data → Choose file** → check the row counts → **Import**.
+Then turn off the Power Automate flow and delete `dashboard-data.json` from the repo. If someone
+updates the workbook later, import the `.xlsx` the same way; Data Entry numbers always win for the same day.
 
 ## Running it day to day (no Supabase needed)
 
@@ -89,14 +93,14 @@ department enters on the Data Entry page, turn off the flow and delete it. The d
 |---|---|
 | Someone new needs access | They click **New here? Request access** on the login page. You get a reminder when you sign in, and a red count on **··· → Users**. |
 | Approve or reject | **··· → Users → Waiting for approval** → *Approve as viewer*, *Approve as admin* or *Reject*. Until approved they can't see anything. |
-| Change what someone can do | **··· → Users → Accounts** → Access: Admin (enters data) · Viewer (looks only) · Turned off |
+| Change what someone can do | **··· → Users → Accounts** → Access: Admin (enters data + changes setup) · Viewer (enters data) · Turned off |
 | Someone forgot their password | **··· → Users → Reset password** → give them a temporary one in person; they change it under **··· → My account**. |
 | Someone leaves | **··· → Users → Remove** (their past entries stay, with their name). |
 | You hand the app over | **··· → Users → Hand over ownership** → pick the new owner. You become an admin. |
 | Anyone changes their own name or password | **··· → My account** |
 
-**Roles:** *Owner* (one account — manages accounts, enters data) · *Admin* (enters and changes data) ·
-*Viewer* (looks only) · *Pending* (asked, not approved — sees nothing) · *Turned off* (sees nothing).
+**Roles:** *Owner* (one account — manages accounts, enters data) · *Admin* (enters data, changes metrics, cards and Settings) ·
+*Viewer* (enters and corrects daily numbers; can't change setup) · *Pending* (asked, not approved — sees nothing) · *Turned off* (sees nothing).
 
 **If the owner is locked out** (forgot the password): Supabase → **SQL Editor** → run, with your
 email and a new password:
@@ -110,12 +114,13 @@ where email = 'you@novusfoods.com';
 |---|---|
 | Passwords visible in the page | Gone. Sign-in is Supabase email + password; passwords are stored scrambled by Supabase, never in any file. |
 | Someone changes data without signing in | The database refuses: no sign-in, no access. |
-| A viewer changes data | The database refuses: only admins can write, whatever the page shows. |
+| A viewer changes setup | The database refuses: viewers can only write daily numbers; metrics, cards, Settings and accounts need an admin. |
 | Someone saves under another person's name | "Entered by" is filled in by the database from the sign-in. |
 | Someone signs up uninvited | They wait as *pending* and see nothing until the owner approves; only the company email domain can ask. |
 | Someone makes themselves admin or owner | Only the owner changes roles; the owner role passes only through "Hand over ownership". |
 | Typed text running as code on the TV screens | All typed text is shown as plain text. |
-| L2L and KPI numbers on the public website | Stored in Supabase, readable only after sign-in. |
+| Plant numbers on the public website | Department history, L2L and KPI numbers are stored in Supabase and readable only after sign-in. The pages no longer read any public data file. |
+| A save fails quietly | Any refused or failed save shows a red "Not saved" message on every page. |
 | Secret keys leaking | The Secret key and L2L key live only in GitHub Secrets. |
 | A shared PC left signed in | Settings → Security → "Log out after no activity". |
 
@@ -175,7 +180,7 @@ need the new **Project URL** and the **Secret** key (`sb_secret_...`), sent in t
 | Data | Source | File / table |
 |---|---|---|
 | Department metrics | **Data Entry page** (wins for the same day) | Supabase `daily_entries` (+ `daily_entries_log` for every change) |
-| Department metrics (older / still in Excel) | Excel → Power Automate | `dashboard-data.json` (public — retire it, see step 8) |
+| Department history (Excel) | Settings → Workbook data (import) | Supabase `workbook_sheets` |
 | OEE, downtime, Code Red/Yellow | L2L → GitHub Action every 3 h | Supabase `l2l_data` |
 | Announcements, actions, plays, staff meeting, widgets | Supabase | see `supabase_full_setup.sql` |
 | Weekly KPIs | Excel → uploader | Supabase `weekly_kpi_data` |

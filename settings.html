@@ -8,6 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500&family=Permanent+Marker&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="novus-styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
+  <script>window.NOVUS_OWN_ERRORS = true;  /* this page shows its own save errors */</script>
   <script src="supabase-config.js"></script>
   <script src="novus-core.js"></script>
   <script src="novus-settings.js"></script>
@@ -88,6 +89,10 @@
     .st-file { font-family: 'JetBrains Mono', monospace; font-size: .72rem; color: var(--text-4); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 190px; }
     .st-tabs button { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-1); font-weight: 700; cursor: pointer; }
     .st-tabs button:disabled { opacity: .35; cursor: default; }
+    .wb-table { width: 100%; border-collapse: collapse; font-size: .85rem; margin: 10px 0; }
+    .wb-table th, .wb-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    .wb-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .wb-warn { color: #92400e; }
     .st-note { font-size: .82rem; color: var(--text-3); line-height: 1.5; margin: 0 0 6px; }
     .st-note code { font-size: .78rem; background: var(--surface-3); padding: 1px 5px; border-radius: 4px; }
     .st-warn { background: var(--amber-ll); color: #78350f; padding: 10px 12px; border-radius: 8px; margin-top: 10px; }
@@ -221,6 +226,7 @@
       <a href="#sec-banner">Banner</a>
       <a href="#sec-people">People</a>
       <a href="#sec-kiosk">Kiosk / TV</a>
+      <a href="#sec-workbook">Workbook data</a>
       <a href="#sec-users">Users</a>
       <a href="#sec-security">Security</a>
       <a href="#sec-backup">Backup &amp; reset</a>
@@ -327,7 +333,7 @@
           </div>
         </div>
         <div class="st-row">
-          <label for="freshHours">"Fresh" data window<small>Newest data younger than this shows a green "Updated" badge.</small></label>
+          <label for="freshHours">"Fresh" data window<small>Counted from the end of the newest data day (weekends skipped on Mondays). Under this shows a green "Updated" badge.</small></label>
           <div class="st-ctrl"><input type="number" id="freshHours" data-key="freshHours" data-type="number" min="1" max="168"> hours</div>
         </div>
         <div class="st-row">
@@ -406,6 +412,19 @@
         </div>
       </section>
 
+      <!-- WORKBOOK DATA -->
+      <section class="st-card" id="sec-workbook">
+        <h2>Workbook data <span class="st-scope plant">Saves right away</span></h2>
+        <p class="st-note">Brings the history from the Excel workbook into the app, so the dashboard's trends and Data Entry's "last time" checks keep working. It's stored in Supabase, so only signed-in people can see it. Numbers entered on the Data Entry page always win over the workbook for the same day.</p>
+        <p class="st-note">Choose either the workbook itself (<code>.xlsx</code>) or the old <code>dashboard-data.json</code> file. Importing again replaces the earlier import; nothing typed in the app is touched.</p>
+        <div class="st-actions">
+          <label class="st-btn">Choose file…<input type="file" id="wb-file" accept=".json,.xlsx,.xlsm" hidden onchange="wbPick(event)"></label>
+          <button class="st-btn st-btn-primary" type="button" id="wb-save" onclick="wbSave()" hidden>Import</button>
+        </div>
+        <div id="wb-preview"></div>
+        <p class="st-note" id="wb-status">Checking…</p>
+      </section>
+
       <!-- USERS -->
       <section class="st-card" id="sec-users">
         <h2>Users <span class="st-scope plant">Saves right away</span></h2>
@@ -444,7 +463,7 @@
           <label for="idleLogoutMins">Log out after no activity<small>0 = never. Doesn't apply to kiosk devices.</small></label>
           <div class="st-ctrl"><input type="number" id="idleLogoutMins" data-key="idleLogoutMins" data-type="number" min="0" max="720"> minutes</div>
         </div>
-        <p class="st-note">Sign-ins and permissions are checked by the database: viewers can't change data, and people who aren't signed in can't read it.</p>
+        <p class="st-note">Sign-ins and permissions are checked by the database: viewers can enter numbers but can't change setup, and people who aren't signed in can't read it.</p>
       </section>
 
       <!-- BACKUP -->
@@ -736,7 +755,7 @@ function renderAll() {
 }
 
 // ── Users (owner only; the database refuses anyone else) ──────────────────
-const ROLE_LABELS = { admin: 'Admin (enters data)', viewer: 'Viewer (looks only)', disabled: 'Turned off' };
+const ROLE_LABELS = { admin: 'Admin (enters data + changes setup)', viewer: 'Viewer (enters data)', disabled: 'Turned off' };
 
 async function loadUsers() {
   const owner = NovusCore.isOwner();
@@ -884,9 +903,122 @@ window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); 
   wirePeople();
   showUpdated();
   await loadUsers();
+  wbStatus();
   document.getElementById('st-layout').hidden = false;
   if (location.hash) { const t = document.querySelector(location.hash); if (t) t.scrollIntoView(); }
 })();
+
+// ═══ WORKBOOK DATA (Excel history → Supabase table workbook_sheets) ═══
+const WB_SHEETS = ['HR | Training', 'QA', 'Production', 'Finance', 'SAP', 'Warehouse', 'Inventory Control', 'Maintenance'];
+let wbPending = null;   // { sheets: {name: rows}, synced_at }
+
+function wbClean(r) {                       // drop Power Automate bookkeeping and empty cells
+  const o = {};
+  Object.keys(r).forEach(k => {
+    const v = r[k];
+    if (k.startsWith('@') || k === 'ItemInternalId' || k === '__rowNum__') return;
+    if (v === '' || v == null) return;
+    o[k] = v;
+  });
+  return o;
+}
+function wbSerialToText(n) {
+  const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(Number(n)) * 86400000);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+function wbLoadXLSX() {
+  if (window.XLSX) return Promise.resolve();
+  return new Promise((ok, bad) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+    sc.onload = ok; sc.onerror = () => bad(new Error('Could not load the Excel reader. Check the internet connection.'));
+    document.head.appendChild(sc);
+  });
+}
+async function wbParse(file) {
+  const sheets = {};
+  let synced = null;
+  if (/\.json$/i.test(file.name)) {
+    const j = JSON.parse(await file.text());
+    synced = j.synced_at || null;
+    WB_SHEETS.forEach(n => { if (Array.isArray(j[n])) sheets[n] = j[n]; });
+  } else {
+    await wbLoadXLSX();
+    const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    synced = new Date(file.lastModified || Date.now()).toISOString();
+    WB_SHEETS.forEach(n => {
+      const name = wb.SheetNames.find(x => x.trim().toLowerCase() === n.toLowerCase());
+      if (!name) return;
+      const grid = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '' });
+      const h = grid.findIndex(row => row.some(c => String(c).trim() === 'Date'));   // header row may not be row 1
+      if (h < 0) return;
+      const head = grid[h].map(c => String(c));
+      sheets[n] = grid.slice(h + 1).map(row => {
+        const o = {}; head.forEach((k, i) => { if (k) o[k] = row[i]; }); return o;
+      });
+    });
+  }
+  // keep rows that have a real date (Excel serial number)
+  Object.keys(sheets).forEach(n => {
+    sheets[n] = sheets[n].map(wbClean).filter(r => r.Date !== undefined && !isNaN(Number(r.Date)) && Number(r.Date) > 30000)
+                         .map(r => Object.assign(r, { Date: String(r.Date) }));
+  });
+  return { sheets, synced_at: synced };
+}
+async function wbPick(ev) {
+  const file = ev.target.files[0]; ev.target.value = '';
+  const box = document.getElementById('wb-preview'); box.innerHTML = '';
+  const saveBtn = document.getElementById('wb-save'); saveBtn.hidden = true; wbPending = null;
+  if (!file) return;
+  if (file.size > 25 * 1024 * 1024) { box.textContent = 'That file is over 25 MB. Choose the workbook or dashboard-data.json.'; return; }
+  box.textContent = 'Reading ' + file.name + '…';
+  try {
+    const res = await wbParse(file);
+    const names = Object.keys(res.sheets).filter(n => res.sheets[n].length);
+    box.innerHTML = '';
+    if (!names.length) { box.appendChild(Object.assign(document.createElement('p'), { className: 'st-note wb-warn', textContent: 'No department sheets with dates were found in ' + file.name + '. Expected sheets named like: ' + WB_SHEETS.join(', ') + '.' })); return; }
+    const t = document.createElement('table'); t.className = 'wb-table';
+    t.innerHTML = '<thead><tr><th>Sheet</th><th>Rows</th><th>Oldest</th><th>Newest</th></tr></thead>';
+    const tb = document.createElement('tbody');
+    WB_SHEETS.forEach(n => {
+      const rows = res.sheets[n] || [];
+      const ds = rows.map(r => Number(r.Date));
+      const tr = document.createElement('tr');
+      [n, rows.length ? rows.length.toLocaleString() : 'not found',
+       rows.length ? wbSerialToText(Math.min(...ds)) : '—', rows.length ? wbSerialToText(Math.max(...ds)) : '—']
+        .forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i === 1) td.className = 'num' + (rows.length ? '' : ' wb-warn'); tr.appendChild(td); });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); box.appendChild(t);
+    const missing = WB_SHEETS.filter(n => !(res.sheets[n] || []).length);
+    if (missing.length) box.appendChild(Object.assign(document.createElement('p'), { className: 'st-note wb-warn', textContent: 'Not in this file: ' + missing.join(', ') + '. Those sheets keep what was imported before.' }));
+    Object.keys(res.sheets).forEach(n => { if (!res.sheets[n].length) delete res.sheets[n]; });
+    wbPending = res; saveBtn.hidden = false;
+    saveBtn.textContent = 'Import ' + names.length + ' sheet' + (names.length === 1 ? '' : 's');
+  } catch (e) {
+    box.textContent = 'Could not read ' + file.name + ': ' + (e.message || e);
+  }
+}
+async function wbSave() {
+  if (!wbPending) return;
+  const btn = document.getElementById('wb-save'); btn.disabled = true; btn.textContent = 'Importing…';
+  const { error } = await NovusDB.workbook.save(wbPending.sheets, wbPending.synced_at);
+  btn.disabled = false;
+  if (error) { btn.textContent = 'Try again'; document.getElementById('wb-status').textContent = 'Not imported: ' + error.message; return; }
+  btn.hidden = true; wbPending = null;
+  document.getElementById('wb-preview').innerHTML = '';
+  wbStatus(true);
+}
+async function wbStatus(justNow) {
+  const st = document.getElementById('wb-status');
+  const { data, error } = await NovusDB.workbook.load();
+  if (error) { st.textContent = 'Could not check: ' + error.message + ' (has update_dec14.sql been run?)'; return; }
+  if (!data) { st.textContent = 'Nothing imported yet.'; return; }
+  const n = WB_SHEETS.filter(s => (data[s] || []).length).length;
+  const when = v => v ? new Date(v).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—';
+  st.textContent = (justNow ? '✓ Imported. ' : '') + n + ' of ' + WB_SHEETS.length + ' sheets stored · imported ' + when(data.imported_at) +
+    (data.imported_by ? ' by ' + data.imported_by : '') + ' · workbook dated ' + when(data.synced_at) + '.';
+}
 </script>
 </body>
 </html>

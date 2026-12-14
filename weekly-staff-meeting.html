@@ -1419,8 +1419,8 @@ async function loadCenterData(){
 
 async function saveCenterData(){
   localStorage.setItem('novus_center_v1',JSON.stringify(_centerData));
-  try { await NovusDB.weeklyStaffMeeting.saveDept(CENTER_KEY,_centerData); toast('Core Values & Expectations saved','success'); }
-  catch(e){ toast('Saved locally — Supabase sync failed','error'); }
+  try { const r=await NovusDB.weeklyStaffMeeting.saveDept(CENTER_KEY,_centerData); if(r&&r.error) throw r.error; toast('Core Values & Expectations saved','success'); }
+  catch(e){ toast('Not saved to the shared copy (only on this device). Try again.','error'); }
 }
 
 function openCenterEditModal(){
@@ -2063,7 +2063,7 @@ async function leanSaveState(){
   const dept=DEPARTMENTS[_leanDeptIdx]; const text=document.getElementById('lean-state-box').value;
   _leanDeptStates[dept]=text; _leanDirty=false;
   document.getElementById('lean-state-save-btn').classList.remove('visible');
-  await NovusDB.leanDeptState.save(dept,text); toast('Current state saved','success',1800);
+  const r=await NovusDB.leanDeptState.save(dept,text); if(!(r&&r.error)) toast('Current state saved','success',1800);
 }
 document.addEventListener('DOMContentLoaded',()=>{ document.getElementById('lean-state-box')?.addEventListener('input',()=>{ _leanDirty=_leanIsAdmin; }); });
 function leanToggleAdd(){
@@ -2090,13 +2090,13 @@ async function leanMoveStatus(id,newStatus){
   const completedDate=newStatus==='Completed'?new Date().toISOString().split('T')[0]:'';
   init.status=newStatus; init.completed_date=completedDate;
   _leanRenderInits(DEPARTMENTS[_leanDeptIdx]); _leanUpdateFooterStats();
-  await NovusDB.leanInitiatives.updateStatus(id,newStatus,completedDate); toast(`Moved to ${newStatus}`,'success',1600);
+  const r=await NovusDB.leanInitiatives.updateStatus(id,newStatus,completedDate); if(!(r&&r.error)) toast(`Moved to ${newStatus}`,'success',1600);
 }
 async function leanDelete(id){
   if(!confirm('Delete this initiative?')) return;
   _leanAllInits=_leanAllInits.filter(i=>i.id!==id);
   _leanRenderInits(DEPARTMENTS[_leanDeptIdx]); _leanUpdateFooterStats();
-  await NovusDB.leanInitiatives.delete(id); toast('Initiative deleted','info',1600);
+  const r=await NovusDB.leanInitiatives.delete(id); if(!(r&&r.error)) toast('Initiative deleted','info',1600);
 }
 
 // GO

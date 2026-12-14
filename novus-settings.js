@@ -281,7 +281,9 @@ window.NovusSettings = (function () {
 
   function addSettingsLink() {
     if (!window.NovusCore || document.getElementById('ns-account-link')) return;
-    const links = [{ id: 'ns-account-link', href: 'account.html', icon: PERSON, text: 'My account' }];
+    const BOOK = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
+    const links = [{ id: 'ns-help-link', href: 'help.html', icon: BOOK, text: 'How to use' },
+                   { id: 'ns-account-link', href: 'account.html', icon: PERSON, text: 'My account' }];
     if (NovusCore.isAdmin()) links.push({ id: 'ns-settings-link', href: 'settings.html', icon: GEAR, text: 'Settings' });
     if (NovusCore.isOwner()) links.push({ id: 'ns-users-link', href: 'settings.html#sec-users', icon: PEOPLE, text: 'Users' });
 
@@ -304,6 +306,16 @@ window.NovusSettings = (function () {
       }
     });
     if (NovusCore.isOwner()) showWaiting();
+    firstVisitTip();
+  }
+
+  // One time per browser: point new people to the tutorial.
+  function firstVisitTip() {
+    try {
+      if (localStorage.getItem('novus_seen_help') || currentPage() === 'help.html') { localStorage.setItem('novus_seen_help', '1'); return; }
+      localStorage.setItem('novus_seen_help', '1');
+    } catch (_) { return; }
+    if (NovusCore.Toast) NovusCore.Toast.info('New here? Open ··· → How to use for a one-minute guide.', 8000);
   }
 
   // Owner: how many people are waiting for approval?

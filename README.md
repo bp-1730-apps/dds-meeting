@@ -120,35 +120,42 @@ where email = 'you@novusfoods.com';
 | A shared PC left signed in | Settings → Security → "Log out after no activity". |
 
 ## Data Entry — how it works
-- One form per department: HR & Training, Quality & Sanitation, Production (one per line),
-  Costs, SAP, Warehouse and Inventory Control (one per site: Buena Park, Cerritos), Maintenance.
-- Admins can enter and edit; viewers can only look.
-- Percent boxes take the number you'd say out loud (97.5), and are saved as a fraction (0.975) like the workbook.
-- Attainment, Fill Rate %, Completion % and Total Overtime are worked out automatically.
-- Each box shows the last value entered ("Last: 49 · Wed, Dec 10") to catch typos.
-- Bad values are refused (negative counts, percents over 100, letters in number boxes).
-- A blank box means "not entered" — the Excel value for that day still shows, if there is one.
-- OEE, Downtime and Code Red/Yellow are not on the forms: they come from L2L.
-- Every save is recorded in `daily_entries_log` with who, when, the old values and the new ones.
-  The last 15 changes per department show at the bottom of the page.
-- Once every department enters here, the Power Automate flow can be turned off.
+- **Date first.** The big date at the top says which day you're entering ("Mon, Dec 14 · today").
+  Future dates are refused; more than 7 days back shows a warning.
+- **Checklist on the left** shows every department (✓ done, half-filled = some lines done,
+  "unsaved" = numbers typed but not saved). **Next not entered →** jumps to the next one.
+- **One sheet per department.** Production shows all six lines side by side, and Warehouse and
+  Inventory show both sites, like a spreadsheet. On a phone it's one line or site at a time.
+- **Typing:** commas, % and $ are fine. Enter or ↓ moves down a column, ↑ moves up, Ctrl+S saves.
+  Percents are typed as you'd say them (96.5) and saved like the workbook (0.965).
+- **Red box = must fix** (letters, negative counts, decimals in a count, outside the allowed range).
+  **Amber box = check it** (about 10× last time, more than double, a 15-point percent jump, or
+  0.965 typed for a percent with a one-click "Use 96.5%"). Save stays locked until each amber
+  box is fixed or marked **It's correct**.
+- **Goals:** a box turns green ✓ or red ✗ against its goal as you type.
+- **Review panel** (right side; bottom on tablets and phones) lists what will be saved and
+  anything to fix, with links that jump to the box. The Save button says exactly what and when.
+- **Nothing is lost:** typed numbers are kept in the browser until saved, through switching
+  department, closing the tab or reloading. After saving, **Undo** is offered for 10 seconds.
+- **Two people at once:** each save only changes the boxes that person edited, so nobody wipes
+  out someone else's numbers. Emptying a box removes that one number.
+- **Copy last values** fills only empty boxes from the last entry, shown dashed until checked.
+- OEE, Downtime and Code Red/Yellow aren't on the forms; they come from L2L.
+- Every change is recorded with who, when, old and new value (**Change log** at the bottom).
 
 ## Metrics, goals and dashboard cards (admins)
-On **Data Entry**, open a department and click **⚙ Metrics**:
-- **On form** — untick to hide a metric; numbers already saved are kept.
-- **Metric** — click the name to rename it.
-- **Goal** — "at least" or "at most" a number (percents as you'd say them: 95 for 95%).
-  The box turns green or red as people type, with "✓ meets goal" / "✗ misses goal" in words,
-  and the goal is drawn as a dashed line on charts.
-- **On the dashboard → + Add** — show it on the DDS Dashboard as a number card or a line, bar
-  or area chart. For Production, Warehouse and Inventory choose one line/site, the plant total
-  (e.g. pounds) or the plant average (e.g. yield). × takes it off.
-- **Add a metric** — name, kind (whole number, decimal, percent, dollars, yes/no, text), unit and
-  allowed range. It appears on the form right away.
-
-Helpers on the form: a progress bar with **Next not entered →**, **Copy last values into empty
-boxes**, Enter to jump to the next box, Ctrl+S to save, and a warning when a number is far from
-the last one (e.g. an extra zero) before it's saved.
+On **Data Entry → ⚙ Metrics**:
+- The list shows each metric with its kind, goal and dashboard cards. ↑ ↓ change the order on the
+  form; **Hide / Show** takes a metric off the form (saved numbers are kept) with Undo.
+- **Edit** or **+ Add a metric** opens a panel on the right. Nothing changes until you click Save.
+  - Name must be unique in the department.
+  - Kind: Count, Amount, Percent, Dollars, Yes / No or Notes. Built-in metrics and metrics that
+    already have numbers can't change kind (add a new metric instead).
+  - Lowest/highest allowed and a goal (at least / at most). The goal must be inside the range, and
+    a sentence says exactly what will turn green.
+  - **On the DDS Dashboard:** pick Number card, Line, Bar or Area chart; for Production, Warehouse
+    and Inventory pick one line/site, the plant total or the plant average; pick the panel.
+    Adding and removing happen right away, with Undo.
 
 ## Moving old data across (optional)
 Your old Supabase project still holds the old announcements, actions, plays and staff-meeting

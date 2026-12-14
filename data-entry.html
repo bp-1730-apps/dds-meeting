@@ -45,119 +45,211 @@
   </script>
     <style>
     [hidden] { display: none !important; }
-    .de-page { max-width: 1180px; margin: 0 auto; padding: 22px 22px 60px; }
-    .de-title-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
-    .de-title-row h1 { font-size: 1.6rem; font-weight: 800; color: var(--text-1); letter-spacing: -.04em; display: flex; align-items: center; margin: 0; }
-    .plant-tag { font-size: .72rem; font-weight: 700; color: var(--green-d); background: var(--green-xll); border: 1px solid var(--green-ll); padding: 3px 10px; border-radius: 20px; margin-left: 12px; letter-spacing: 0; }
-    .de-sub { font-size: .85rem; color: var(--text-3); margin: 6px 0 16px; max-width: 620px; }
-    .de-date { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .de-date label { font-size: .8rem; font-weight: 700; color: var(--text-3); }
-    .de-date input { width: auto; font: inherit; font-size: .95rem; font-weight: 700; color: var(--text-1); background: var(--surface); border: 1px solid var(--border-2); border-radius: 9px; padding: 8px 10px; min-height: 44px; }
-    .de-btn { min-height: 44px; padding: 0 16px; border-radius: 9px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-1);
-      font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; width: auto; }
-    .de-btn:disabled { opacity: .5; cursor: default; }
-    .de-btn-primary { background: var(--green); border-color: var(--green); color: #fff; min-width: 140px; }
-    .de-readonly { background: var(--amber-ll); color: #78350f; padding: 10px 14px; border-radius: 10px; font-size: .85rem; font-weight: 600; }
-    .de-depts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
-    .de-dept { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left;
-      background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--ns-radius, 12px); padding: 12px 14px; cursor: pointer; font: inherit; width: auto; }
-    .de-dept-icon { grid-row: 1 / 3; font-size: 1.4rem; }
-    .de-dept-name { font-weight: 800; font-size: .92rem; color: var(--text-1); }
-    .de-dept-state { font-size: .75rem; font-weight: 700; color: var(--text-4); }
-    .de-dept.done .de-dept-state { color: #15803d; }
-    .de-dept.partial .de-dept-state { color: #b45309; }
+    .de { max-width: 1440px; margin: 0 auto; padding: 18px 20px 60px; }
+    .de-btn { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-1);
+      font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; width: auto; white-space: nowrap; }
+    .de-btn:hover:not(:disabled) { background: var(--surface-3); }
+    .de-btn:disabled { opacity: .45; cursor: not-allowed; }
+    .de-btn.sm { min-height: 34px; padding: 0 10px; font-size: .78rem; }
+    .de-btn-primary { background: var(--green); border-color: var(--green); color: #fff; }
+    .de-btn-primary:hover:not(:disabled) { background: var(--green); filter: brightness(1.08); }
+    .de-btn-wide { width: 100%; margin-top: 10px; }
+    .de-icon-btn { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--surface); color: var(--text-1); font-size: 1rem; cursor: pointer; }
+    .de-icon-btn.sm { min-width: 30px; min-height: 30px; font-size: .8rem; }
+    .de-icon-btn:disabled { opacity: .3; cursor: default; }
+    .de-link { background: none; border: 0; padding: 0 2px; color: var(--green); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+
+    /* date band */
+    .de-dateband { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 18px; margin-bottom: 14px; }
+    .de-eyebrow { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); }
+    .de-date-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; position: relative; }
+    .de-date-big { font: inherit; font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; color: var(--text-1); background: none; border: 0;
+      border-bottom: 2px dashed var(--border-2); padding: 2px 4px; cursor: pointer; min-height: 44px; }
+    .de-date-input { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; left: 60px; top: 40px; }
+    .de-date-note { font-size: .82rem; margin-top: 4px; min-height: 1em; }
+    .de-date-note.warn { color: #92400e; font-weight: 700; }
+    .de-progress { min-width: 260px; flex: 0 1 380px; }
+    .de-progress-top { font-size: .88rem; color: var(--text-2); margin-bottom: 6px; }
+    .de-progress-top b { font-size: 1.05rem; color: var(--text-1); }
+    .de-progress-bar { height: 10px; border-radius: 5px; background: var(--surface-3); overflow: hidden; }
+    .de-progress-bar div { height: 100%; background: #16a34a; transition: width .3s; }
+    .de-readonly { background: var(--amber-ll); color: #78350f; padding: 10px 14px; border-radius: 10px; font-weight: 600; font-size: .88rem; }
+
+    /* three columns */
+    .de-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
+    .de-side, .de-review { position: sticky; top: 72px; }
+    .de-side-title, .de-review-title { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--text-3); margin: 4px 4px 8px; }
+    .de-dept { display: grid; grid-template-columns: 26px 1fr auto; grid-template-rows: auto auto; column-gap: 8px; width: 100%; text-align: left;
+      background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 10px; margin-bottom: 6px; cursor: pointer; font: inherit; min-height: 52px; }
     .de-dept.active { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-glow); }
-    .de-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--ns-radius, 12px); padding: 18px 20px; margin-bottom: 16px; }
-    .de-form-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .de-form-head h2, .de-h3 { font-size: 1.1rem; font-weight: 800; color: var(--text-1); margin: 0; }
-    .de-h3 { font-size: 1rem; margin-bottom: 8px; }
-    .de-parts { display: flex; gap: 6px; flex-wrap: wrap; }
-    .de-part { min-height: 40px; min-width: 56px; padding: 0 12px; border-radius: 20px; border: 1.5px solid var(--border-2); background: var(--surface-2);
-      font: inherit; font-size: .85rem; font-weight: 800; color: var(--text-2); cursor: pointer; width: auto; }
-    .de-part.done { border-color: #86efac; background: #f0fdf4; color: #15803d; }
-    .de-part.done::after { content: ' ✓'; }
-    .de-part.active { border-color: var(--green); background: var(--green); color: #fff; }
-    .de-meta { font-size: .8rem; color: var(--text-3); margin: 8px 0 14px; }
-    .de-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px 18px; }
-    .de-field.wide { grid-column: 1 / -1; }
-    .de-field label { display: block; font-size: .85rem; font-weight: 700; color: var(--text-1); margin-bottom: 5px; }
-    .de-field label small { display: block; font-weight: 500; font-size: .74rem; color: var(--text-3); }
-    .de-input { display: flex; align-items: center; gap: 8px; }
-    .de-input input, .de-input select, .de-input textarea { flex: 1; width: 100%; font: inherit; font-size: 1.05rem; font-weight: 600; color: var(--text-1);
-      background: var(--surface-2); border: 1.5px solid var(--border-2); border-radius: 9px; padding: 9px 11px; min-height: 46px; }
-    .de-input textarea { font-size: .95rem; font-weight: 500; resize: vertical; }
-    .de-input input:focus, .de-input select:focus, .de-input textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--green-glow); }
-    .de-input .bad { border-color: var(--red); background: var(--red-ll); }
-    .de-unit { font-size: .8rem; font-weight: 700; color: var(--text-3); min-width: 28px; }
-    .de-auto { flex: 1; font-size: 1.05rem; font-weight: 800; color: var(--text-1); padding: 11px; border-radius: 9px; background: var(--surface-3); border: 1.5px dashed var(--border-2); min-height: 46px; box-sizing: border-box; }
-    .de-hint { font-size: .74rem; color: var(--text-4); margin-top: 4px; min-height: 1em; }
-    .de-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); flex-wrap: wrap;
-      position: sticky; bottom: 0; background: var(--surface); padding-bottom: 4px; }
-    .de-error { color: var(--red); font-size: .82rem; font-weight: 600; margin-right: auto; }
-    .de-history { list-style: none; margin: 0; padding: 0; }
-    .de-history li { padding: 9px 0; border-top: 1px solid var(--border); font-size: .84rem; }
-    .de-h-top { font-size: .75rem; color: var(--text-3); font-weight: 700; }
-    .de-h-body { color: var(--text-1); margin-top: 2px; }
-    .de-muted { color: var(--text-3); }
-    .de-progress { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--ns-radius, 12px); padding: 10px 14px; margin-bottom: 12px; flex-wrap: wrap; }
-    .de-progress-text { font-size: .88rem; color: var(--text-2); }
-    .de-progress-text b { color: var(--text-1); font-size: 1rem; }
-    .de-progress-bar { flex: 1; min-width: 120px; height: 10px; border-radius: 5px; background: var(--surface-3); overflow: hidden; }
-    .de-progress-bar div { height: 100%; background: #16a34a; border-radius: 5px; transition: width .3s; }
-    .de-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: -6px 0 14px; }
-    .de-keys { font-size: .74rem; color: var(--text-4); }
-    .de-notes { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-top: 4px; }
-    .de-notes .de-hint { margin-top: 0; }
-    .de-goal { font-size: .74rem; font-weight: 800; }
-    .de-goal.ok { color: #15803d; } .de-goal.bad { color: #b91c1c; }
-    .de-warn { font-size: .76rem; font-weight: 700; color: #92400e; background: #fef3c7; border-radius: 6px; padding: 0 6px; margin-top: 4px; }
-    .de-warn:empty { display: none; }
-    .de-input .copied { font-style: italic; border-style: dashed; }
-    .de-head-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .de-btn-sm { min-height: 36px; padding: 0 12px; font-size: .8rem; }
-    .de-input .on  { border-color: #16a34a; background: #f0fdf4; }
-    .de-input .off { border-color: #dc2626; background: #fef2f2; }
-    .de-auto.on  { border-color: #16a34a; background: #f0fdf4; color: #14532d; }
-    .de-auto.off { border-color: #dc2626; background: #fef2f2; color: #7f1d1d; }
-    .mm-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 9500; display: flex; align-items: flex-start; justify-content: center; padding: 40px 14px; overflow-y: auto; }
-    .mm-box { background: var(--surface); border-radius: 14px; padding: 20px 22px; width: 100%; max-width: 1060px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
-    .mm-small { max-width: 440px; display: flex; flex-direction: column; gap: 12px; }
-    .mm-small h2 { font-size: 1.05rem; margin: 0; color: var(--text-1); }
-    .mm-small label { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; font-weight: 700; color: var(--text-2); }
-    .mm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .mm-head h2 { font-size: 1.15rem; font-weight: 800; margin: 0; color: var(--text-1); }
-    .mm-note { font-size: .82rem; color: var(--text-3); margin: 8px 0 12px; }
-    .mm-table-wrap { overflow-x: auto; }
-    .mm-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
-    .mm-table th { text-align: left; font-size: .68rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); padding: 8px 6px; border-bottom: 1px solid var(--border-2); white-space: nowrap; }
-    .mm-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; color: var(--text-1); }
-    .mm-off td { opacity: .5; }
-    .mm-off td:first-child { opacity: 1; }
-    .mm-table input, .mm-table select, .mm-add input, .mm-add select, .mm-small input, .mm-small select {
-      font: inherit; font-size: .86rem; color: var(--text-1); background: var(--surface-2); border: 1px solid var(--border-2); border-radius: 7px; padding: 6px 8px; min-height: 36px; box-sizing: border-box; }
-    .mm-table input[type=checkbox] { width: 18px; height: 18px; min-height: 0; accent-color: var(--green); }
-    .mm-name { width: 100%; min-width: 180px; }
-    .mm-tag { font-size: .65rem; font-weight: 800; color: #1e3a8a; background: #dbeafe; border-radius: 8px; padding: 1px 6px; margin-left: 4px; }
-    .mm-target { display: flex; align-items: center; gap: 4px; }
-    .mm-target input { width: 90px; }
-    .mm-muted { color: var(--text-3); font-size: .8rem; }
-    .mm-chip { display: inline-flex; align-items: center; gap: 4px; font-size: .75rem; font-weight: 700; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 14px; padding: 3px 4px 3px 9px; margin: 2px 4px 2px 0; white-space: nowrap; }
-    .mm-chip-x { border: 0; background: none; color: #065f46; font-weight: 800; cursor: pointer; padding: 0 4px; }
-    .mm-h3 { font-size: .9rem; font-weight: 800; margin: 18px 0 8px; color: var(--text-1); }
-    .mm-add { display: grid; grid-template-columns: 2fr 1.2fr 1fr 1fr 1fr auto; gap: 8px; }
-    @media (max-width: 800px) { .mm-add { grid-template-columns: 1fr 1fr; } .mm-add input:first-child { grid-column: 1 / 3; } }
-    @media (max-width: 900px) { .de-depts { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 600px) {
-      .de-page { padding: 14px 12px 40px; }
-      .de-depts { grid-template-columns: 1fr 1fr; gap: 8px; }
-      .de-dept { padding: 10px; }
-      .de-fields { grid-template-columns: 1fr; }
-      .de-card { padding: 14px; }
-      .de-btn-primary { flex: 1; }
-      .de-date { width: 100%; }
-      .de-date label { display: none; }
-      .de-date input { flex: 1 1 100%; }
-      .de-date .de-btn { flex: 1; }
+    .de-dept-mark { grid-row: 1 / 3; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--border-2); display: grid; place-items: center; font-size: .75rem; font-weight: 900; color: #fff; align-self: center; }
+    .de-dept-mark.done { background: #16a34a; border-color: #16a34a; }
+    .de-dept-mark.part { border-color: #f59e0b; background: linear-gradient(90deg, #f59e0b 50%, transparent 50%); }
+    .de-dept-name { font-weight: 800; font-size: .88rem; color: var(--text-1); }
+    .de-dept-sub { grid-column: 2; font-size: .74rem; color: var(--text-3); }
+    .de-dept-draft { grid-row: 1 / 3; grid-column: 3; align-self: center; font-size: .65rem; font-weight: 800; color: #92400e; background: #fef3c7; border-radius: 8px; padding: 2px 6px; }
+
+    /* main */
+    .de-main { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+    .de-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .de-head h1 { font-size: 1.35rem; font-weight: 800; margin: 0; color: var(--text-1); letter-spacing: -.02em; }
+    .de-status { font-size: .8rem; color: var(--text-3); margin-top: 3px; max-width: 640px; }
+    .de-head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .de-banner { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; background: #fffbeb; border: 1px solid #fde68a; color: #78350f;
+      border-radius: 10px; padding: 9px 12px; font-size: .84rem; font-weight: 600; margin-bottom: 10px; }
+    .de-parts-mobile { display: none; }
+
+    /* the sheet */
+    .de-sheet-wrap { overflow-x: auto; }
+    .de-sheet { width: 100%; border-collapse: separate; border-spacing: 0; }
+    .de-sheet thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; font-size: .72rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: .05em; color: var(--text-3); text-align: left; padding: 8px 6px; border-bottom: 2px solid var(--border-2); }
+    .de-sheet.multi thead th.de-th-part { text-align: center; font-size: .85rem; color: var(--text-1); min-width: 88px; }
+    .de-sheet.multi td.de-cell { min-width: 88px; }
+    .de-sheet.multi .de-metric { min-width: 150px; width: 170px; }
+    .de-th-state { font-size: .66rem; font-weight: 700; color: var(--text-4); text-transform: none; letter-spacing: 0; }
+    .de-sheet tbody th, .de-sheet td { border-bottom: 1px solid var(--border); padding: 7px 6px; vertical-align: top; }
+    .de-metric { text-align: left; min-width: 180px; }
+    .de-sheet.single .de-metric { width: 38%; }
+    .de-metric-name { font-size: .92rem; font-weight: 700; color: var(--text-1); }
+    .de-metric-help { font-size: .74rem; color: var(--text-3); margin-top: 2px; font-weight: 500; }
+    .de-info { font-size: .76rem; color: var(--text-3); padding-top: 14px !important; }
+    .de-goal-text { color: var(--text-2); font-weight: 700; margin-top: 2px; }
+    .de-box { position: relative; display: flex; align-items: center; }
+    .de-box input, .de-box select, .de-box textarea { width: 100%; font: inherit; font-size: 1.02rem; font-weight: 600; color: var(--text-1); background: var(--surface-2);
+      border: 1.5px solid var(--border-2); border-radius: 9px; padding: 9px 46px 9px 11px; min-height: 46px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+    .de-sheet.multi .de-box input { text-align: right; padding: 9px 22px 9px 8px; }
+    .de-sheet.multi .de-unit { display: none; }               /* unit is shown once, next to the metric name */
+    .de-sheet.multi .de-mark { right: 6px; }
+    .de-box select { padding-right: 11px; }
+    .de-box textarea { font-size: .92rem; font-weight: 500; resize: vertical; padding-right: 11px; }
+    .de-box input:focus, .de-box select:focus, .de-box textarea:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--green-glow); background: var(--surface); }
+    .de-unit { position: absolute; right: 26px; font-size: .74rem; font-weight: 700; color: var(--text-4); pointer-events: none; }
+    .de-mark { position: absolute; right: 9px; font-size: .9rem; font-weight: 900; pointer-events: none; }
+    .goal-ok .de-mark { color: #15803d; } .goal-bad .de-mark { color: #b91c1c; }
+    .de-cell.goal-ok .de-box input { border-color: #86efac; background: #f0fdf4; }
+    .de-cell.goal-bad .de-box input { border-color: #fca5a5; background: #fef2f2; }
+    .de-cell.changed .de-box input, .de-cell.changed .de-box select, .de-cell.changed .de-box textarea { box-shadow: inset 3px 0 0 var(--green); }
+    .de-cell.warn .de-box input { border-color: #f59e0b; background: #fffbeb; }
+    .de-cell.err .de-box input { border-color: #dc2626; background: #fef2f2; }
+    .de-box .copied { border-style: dashed !important; font-style: italic; }
+    .de-msg { font-size: .74rem; line-height: 1.35; margin-top: 4px; }
+    .de-msg:empty { display: none; }
+    .de-cell.err .de-msg { color: #b91c1c; font-weight: 700; }
+    .de-cell.warn .de-msg { color: #92400e; font-weight: 600; }
+    .de-auto { display: block; padding: 12px 11px; font-weight: 800; color: var(--text-2); background: var(--surface-3); border-radius: 9px; min-height: 46px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+    .de-sheet.multi .de-auto { text-align: right; }
+    .de-auto.goal-ok { color: #15803d; background: #f0fdf4; } .de-auto.goal-bad { color: #b91c1c; background: #fef2f2; }
+    .de-keys { font-size: .74rem; color: var(--text-4); margin: 10px 0 0; }
+    .de-history { margin-top: 14px; font-size: .84rem; }
+    .de-history summary { cursor: pointer; font-weight: 700; color: var(--text-2); min-height: 32px; }
+    .de-history ul { list-style: none; padding: 0; margin: 6px 0 0; }
+    .de-history li { padding: 8px 0; border-top: 1px solid var(--border); color: var(--text-1); }
+    .de-h-top { font-size: .74rem; font-weight: 700; color: var(--text-3); }
+
+    /* review */
+    .de-review { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
+    .de-r-muted { font-size: .84rem; color: var(--text-3); margin: 0 0 10px; }
+    .de-r-list { list-style: none; padding: 0; margin: 0 0 10px; font-size: .84rem; color: var(--text-1); }
+    .de-r-list li { padding: 3px 0; }
+    .de-r-h { font-size: .78rem; font-weight: 800; margin: 8px 0 4px; }
+    .de-r-h.bad, .de-r-list.bad { color: #b91c1c; } .de-r-h.warn { color: #92400e; }
+    .de-btn-save { width: 100%; min-height: 52px; font-size: .95rem; white-space: normal; }
+    .de-save-why { font-size: .76rem; color: var(--text-3); margin-top: 6px; }
+
+    /* toast */
+    .de-toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 9800; display: flex; align-items: center; gap: 14px;
+      background: #111827; color: #fff; border-radius: 12px; padding: 12px 14px 12px 18px; font-size: .88rem; font-weight: 600; box-shadow: 0 10px 40px rgba(0,0,0,.3); max-width: calc(100% - 24px); }
+    .de-toast button { background: none; border: 1px solid rgba(255,255,255,.4); color: #fff; border-radius: 8px; padding: 6px 12px; font: inherit; font-weight: 800; cursor: pointer; min-height: 36px; }
+
+    /* metric list */
+    .mm-list { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    .mm-list th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); padding: 8px 6px; border-bottom: 2px solid var(--border-2); }
+    .mm-list td { padding: 9px 6px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .mm-hidden td { opacity: .55; }
+    .mm-hidden td.mm-actions { opacity: 1; }
+    .mm-order { white-space: nowrap; width: 70px; }
+    .mm-name { font-weight: 700; color: var(--text-1); }
+    .mm-sub { font-size: .78rem; color: var(--text-3); }
+    .mm-tag { font-size: .64rem; font-weight: 800; color: #1e3a8a; background: #dbeafe; border-radius: 8px; padding: 1px 6px; margin-right: 4px; }
+    .mm-tag.grey { color: #475569; background: #e2e8f0; }
+    .mm-actions { white-space: nowrap; text-align: right; }
+    .mm-actions .de-btn { margin-left: 6px; }
+
+    /* drawer */
+    .dr-scrim { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 9500; display: flex; justify-content: flex-end; }
+    .dr { width: min(520px, 100%); height: 100%; overflow-y: auto; background: var(--surface); padding: 18px 22px 40px; box-sizing: border-box; box-shadow: -10px 0 40px rgba(0,0,0,.25); }
+    .dr-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .dr-head h2 { font-size: 1.15rem; font-weight: 800; margin: 0; color: var(--text-1); }
+    .dr-field { display: flex; flex-direction: column; gap: 5px; font-size: .82rem; font-weight: 800; color: var(--text-1); margin: 12px 0 0; border: 0; padding: 0; min-width: 0; }
+    .dr-field legend { font-size: .82rem; font-weight: 800; margin-bottom: 6px; padding: 0; }
+    .dr-opt { font-weight: 500; color: var(--text-3); }
+    .dr input:not([type=radio]), .dr select { font: inherit; font-size: .95rem; font-weight: 500; color: var(--text-1); background: var(--surface-2); border: 1.5px solid var(--border-2);
+      border-radius: 9px; padding: 9px 11px; min-height: 44px; box-sizing: border-box; width: 100%; }
+    .dr input:disabled, .dr select:disabled { opacity: .55; }
+    .dr-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+    .dr-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .dr-kind { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; border: 1.5px solid var(--border-2); border-radius: 10px; padding: 9px 10px; cursor: pointer; font-weight: 600; min-height: 48px; }
+    .dr-kind small { grid-column: 2; font-size: .72rem; color: var(--text-3); font-weight: 500; }
+    .dr-kind:has(input:checked) { border-color: var(--green); background: var(--green-xll); }
+    .dr-kind:has(input:disabled) { cursor: not-allowed; opacity: .7; }
+    .dr-seg { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dr-seg label { border: 1.5px solid var(--border-2); border-radius: 9px; padding: 9px 12px; cursor: pointer; font-weight: 700; min-height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; }
+    .dr-seg label:has(input:checked) { border-color: var(--green); background: var(--green-xll); }
+    .dr-goal-val { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+    .dr-goal-val input { max-width: 160px; }
+    .dr-sentence { font-size: .8rem; color: var(--text-2); font-weight: 600; }
+    .dr-err { font-size: .78rem; color: #b91c1c; font-weight: 700; min-height: 0; }
+    .dr-err:empty { display: none; }
+    .dr-note { font-size: .78rem; color: var(--text-3); font-weight: 500; margin: 4px 0; }
+    .dr-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 18px 0 6px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .dr-dash { margin-top: 18px; padding-top: 14px; border-top: 2px solid var(--border-2); }
+    .dr-dash h3 { font-size: .95rem; font-weight: 800; margin: 0; color: var(--text-1); }
+    .dr-widget { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid #a7f3d0; background: #ecfdf5; border-radius: 9px; margin: 6px 0; font-size: .84rem; font-weight: 600; color: #065f46; }
+    .dr-styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+    .dr-style { display: flex; flex-direction: column; align-items: center; gap: 3px; border: 1.5px solid var(--border-2); border-radius: 10px; padding: 9px 4px; cursor: pointer; font-size: .74rem; font-weight: 700; text-align: center; }
+    .dr-style input { position: absolute; opacity: 0; }
+    .dr-style-icon { font-size: 1.15rem; font-weight: 900; color: var(--green); }
+    .dr-style:has(input:checked) { border-color: var(--green); background: var(--green-xll); }
+    .dr-add-widget .de-btn { margin-top: 12px; width: 100%; }
+
+    /* tablet: review panel goes under the sheet */
+    @media (max-width: 1180px) {
+      .de-layout { grid-template-columns: 210px minmax(0, 1fr); }
+      .de-review { grid-column: 2; position: sticky; bottom: 0; top: auto; box-shadow: 0 -6px 24px rgba(0,0,0,.08); }
+    }
+    /* phone: one line/site at a time, label above each box */
+    @media (max-width: 760px) {
+      .de { padding: 12px 10px 120px; }
+      .de-layout { display: block; }
+      .de-side { position: static; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+      .de-side-title { display: none; }
+      #de-depts { display: flex; gap: 6px; }
+      .de-dept { min-width: 150px; margin: 0; }
+      .de-btn-wide { margin: 0; min-width: 150px; }
+      .de-main { padding: 12px; }
+      .de-parts-mobile { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+      .de-chip { min-height: 40px; min-width: 52px; padding: 0 12px; border-radius: 20px; border: 1.5px solid var(--border-2); background: var(--surface-2); font: inherit; font-weight: 800; }
+      .de-chip.done { border-color: #86efac; color: #15803d; } .de-chip.done::after { content: ' ✓'; }
+      .de-chip.active { background: var(--green); border-color: var(--green); color: #fff; }
+      .de-sheet thead { display: none; }
+      .de-sheet, .de-sheet tbody, .de-sheet tr { display: block; }
+      .de-sheet tr { padding: 8px 0; border-bottom: 1px solid var(--border); }
+      .de-sheet tbody th, .de-sheet td { display: block; border: 0; padding: 2px 0; }
+      .de-sheet td.de-cell { display: none; }
+      .de-sheet td.de-cell.m-show { display: block; }
+      .de-sheet.multi .de-box input, .de-sheet.multi .de-auto { text-align: left; }
+      .de-info { padding-top: 2px !important; }
+      .de-review { position: fixed; left: 0; right: 0; bottom: 0; border-radius: 14px 14px 0 0; z-index: 900; padding: 10px 12px; max-height: 45vh; overflow-y: auto; }
+      .de-review-title { display: none; }
+      .de-date-big { font-size: 1.15rem; }
+      .mm-list thead { display: none; }
+      .mm-list tr { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+      .mm-list td { border: 0; padding: 2px 0; }
+      .mm-list td.mm-order { grid-row: 1 / 5; }
+      .mm-actions { text-align: left; }
+      .dr-kinds { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -219,125 +311,157 @@
   </div>
 </header>
 
-<main class="de-page">
-  <div class="de-title-row">
+<main class="de">
+  <!-- ── Date: the one thing that must be right ─────────────────────────── -->
+  <section class="de-dateband" aria-label="Date">
     <div>
-      <h1>Data Entry <span class="plant-tag" id="plant-tag"></span></h1>
-      <p class="de-sub">Enter each department's numbers here. They show on the DDS Dashboard as soon as you save, and every change is logged.</p>
-    </div>
-    <div class="de-date">
-      <label for="de-date">Date</label>
-      <input type="date" id="de-date">
-      <button type="button" class="de-btn" onclick="shiftDate(-1)">Yesterday</button>
-      <button type="button" class="de-btn" onclick="setDate(todayStr())">Today</button>
-    </div>
-  </div>
-
-  <p class="de-readonly" id="de-readonly" hidden>Your account is view-only, so you can see the numbers but not change them.</p>
-
-  <!-- Progress for the day -->
-  <div class="de-progress">
-    <div class="de-progress-text"><b id="de-prog-count">—</b> <span id="de-prog-label"></span></div>
-    <div class="de-progress-bar"><div id="de-prog-fill"></div></div>
-    <button type="button" class="de-btn de-btn-sm" id="btn-next" onclick="goNext()">Next not entered →</button>
-  </div>
-
-  <!-- One button per department, showing what's been entered for the date -->
-  <div class="de-depts" id="de-depts"></div>
-
-  <section class="de-card" id="de-form-card">
-    <div class="de-form-head">
-      <h2 id="de-form-title"></h2>
-      <div class="de-head-right">
-        <div class="de-parts" id="de-parts"></div>
-        <button type="button" class="de-btn de-btn-sm" id="btn-metrics" hidden onclick="openMetrics()">⚙ Metrics</button>
+      <div class="de-eyebrow">Entering numbers for</div>
+      <div class="de-date-row">
+        <button type="button" class="de-icon-btn" onclick="shiftDate(-1)" aria-label="Previous day">◀</button>
+        <button type="button" class="de-date-big" id="de-date-label" onclick="pickDate()"></button>
+        <button type="button" class="de-icon-btn" id="btn-next-day" onclick="shiftDate(1)" aria-label="Next day">▶</button>
+        <input type="date" id="de-date" class="de-date-input" aria-label="Pick a date">
       </div>
+      <div class="de-date-note" id="de-date-note"></div>
     </div>
-    <p class="de-meta" id="de-meta"></p>
-    <div class="de-tools">
-      <button type="button" class="de-btn de-btn-sm" id="btn-copy" onclick="copyLast()" title="Fills only the empty boxes; nothing is saved until you click Save">Copy last values into empty boxes</button>
-      <span class="de-keys">Enter = next box · Ctrl+S = save</span>
+    <div class="de-progress" aria-live="polite">
+      <div class="de-progress-top"><b id="de-prog-count">—</b> <span id="de-prog-label">forms entered</span></div>
+      <div class="de-progress-bar"><div id="de-prog-fill"></div></div>
     </div>
-    <form id="de-form" onsubmit="save(event)" novalidate>
-      <div class="de-fields" id="de-fields"></div>
-      <div class="de-actions">
-        <span class="de-error" id="de-error"></span>
-        <button type="button" class="de-btn" id="de-clear" onclick="clearForm()">Clear form</button>
-        <button type="submit" class="de-btn de-btn-primary" id="de-save">Save</button>
-      </div>
-    </form>
   </section>
 
-  <section class="de-card">
-    <h2 class="de-h3">Recent changes — <span id="de-hist-dept"></span></h2>
-    <ul class="de-history" id="de-history"><li class="de-muted">Loading…</li></ul>
-  </section>
+  <p class="de-readonly" id="de-readonly" hidden>View only: your account can look at the numbers but not change them.</p>
+
+  <div class="de-layout">
+    <!-- ── Checklist of departments ─────────────────────────────────────── -->
+    <nav class="de-side" aria-label="Departments">
+      <div class="de-side-title">Departments</div>
+      <div id="de-depts"></div>
+      <button type="button" class="de-btn de-btn-wide" id="btn-next" onclick="goNext()">Next not entered →</button>
+    </nav>
+
+    <!-- ── Entry sheet ──────────────────────────────────────────────────── -->
+    <section class="de-main" id="view-entry">
+      <div class="de-head">
+        <div>
+          <h1 id="de-title"></h1>
+          <div class="de-status" id="de-status"></div>
+        </div>
+        <div class="de-head-actions">
+          <button type="button" class="de-btn" id="btn-copy" onclick="copyLast()" title="Fills only empty boxes. Nothing is saved until you click Save.">Copy last values</button>
+          <button type="button" class="de-btn" id="btn-metrics" onclick="openMetrics()" hidden>⚙ Metrics</button>
+        </div>
+      </div>
+      <div class="de-banner" id="de-draft-banner" hidden>
+        <span id="de-draft-text"></span>
+        <button type="button" class="de-link" onclick="discardDraft()">Discard these changes</button>
+      </div>
+      <div class="de-parts-mobile" id="de-parts-mobile"></div>
+      <div class="de-sheet-wrap"><table class="de-sheet" id="de-sheet"></table></div>
+      <p class="de-keys">Tab or Enter = next box · ↑ ↓ = move in a column · Ctrl+S = save. Leave a box empty if you don't have the number.</p>
+
+      <details class="de-history">
+        <summary>Change log for this department</summary>
+        <ul id="de-history"></ul>
+      </details>
+    </section>
+
+    <!-- ── Metric manager (admins) ─────────────────────────────────────── -->
+    <section class="de-main" id="view-metrics" hidden>
+      <div class="de-head">
+        <div>
+          <h1 id="mm-title"></h1>
+          <div class="de-status">Changes here affect everyone's form and the DDS Dashboard. Saved numbers are never deleted.</div>
+        </div>
+        <div class="de-head-actions">
+          <button type="button" class="de-btn de-btn-primary" onclick="editMetric(null)">+ Add a metric</button>
+          <button type="button" class="de-btn" onclick="closeMetrics()">← Back to entry</button>
+        </div>
+      </div>
+      <table class="mm-list" id="mm-list"></table>
+    </section>
+
+    <!-- ── Review & save (always visible) ──────────────────────────────── -->
+    <aside class="de-review" id="de-review" aria-live="polite">
+      <div class="de-review-title">Review</div>
+      <div id="de-review-body"></div>
+      <button type="button" class="de-btn de-btn-primary de-btn-save" id="btn-save" onclick="save()"></button>
+      <div class="de-save-why" id="de-save-why"></div>
+    </aside>
+  </div>
 </main>
 
-<!-- METRIC MANAGER (admins) -->
-<div class="mm-overlay" id="mm" hidden onclick="if(event.target===this)closeMetrics()">
-  <div class="mm-box" role="dialog" aria-labelledby="mm-title">
-    <div class="mm-head">
-      <h2 id="mm-title">Metrics</h2>
-      <button type="button" class="de-btn de-btn-sm" onclick="closeMetrics()">Close</button>
-    </div>
-    <p class="mm-note"><b>On form</b>: untick to hide a metric (numbers already saved are kept). <b>Goal</b>: shown under the box, which turns green or red, and drawn as a dashed line on charts. <b>On the dashboard</b>: <i>+ Add</i> puts the metric on the DDS Dashboard as a number card or a chart; × takes it off.</p>
-    <div class="mm-table-wrap">
-      <table class="mm-table">
-        <thead><tr><th>On form</th><th>Metric (click to rename)</th><th>Type</th><th>Goal</th><th>On the dashboard</th></tr></thead>
-        <tbody id="mm-rows"></tbody>
-      </table>
+<!-- ── Metric editor drawer ─────────────────────────────────────────────── -->
+<div class="dr-scrim" id="dr" hidden onclick="if(event.target===this)closeEditor()">
+  <form class="dr" id="dr-form" onsubmit="saveMetric(event)" novalidate>
+    <div class="dr-head">
+      <h2 id="dr-title">Metric</h2>
+      <button type="button" class="de-icon-btn" onclick="closeEditor()" aria-label="Close">✕</button>
     </div>
 
-    <h3 class="mm-h3">Add a metric</h3>
-    <form class="mm-add" onsubmit="addMetric(event)">
-      <input id="mm-name" placeholder="Name, e.g. Foreign Material Findings" maxlength="60" required>
-      <select id="mm-type">
-        <option value="int">Whole number</option><option value="num">Decimal number</option>
-        <option value="pct">Percent</option><option value="money">Dollars</option>
-        <option value="yn">Yes / No</option><option value="text">Text / notes</option>
-      </select>
-      <input id="mm-unit" placeholder="Unit (lb, h, cases…)" maxlength="12">
-      <input id="mm-min" type="number" step="any" placeholder="Lowest allowed">
-      <input id="mm-max" type="number" step="any" placeholder="Highest allowed">
-      <button class="de-btn de-btn-primary" type="submit">Add metric</button>
-    </form>
-    <p class="de-error" id="mm-error"></p>
-  </div>
-</div>
+    <label class="dr-field">Name
+      <input id="dr-name" maxlength="60" autocomplete="off">
+      <span class="dr-err" id="dr-name-err"></span>
+    </label>
+    <label class="dr-field">What it means <span class="dr-opt">(optional, shown under the name)</span>
+      <input id="dr-help" maxlength="120" autocomplete="off" placeholder="e.g. Count of foreign material found on the line">
+    </label>
 
-<!-- ADD-TO-DASHBOARD mini form -->
-<div class="mm-overlay" id="aw" hidden onclick="if(event.target===this)closeAddWidget()">
-  <form class="mm-box mm-small" onsubmit="saveWidget(event)">
-    <h2 id="aw-title">Add to dashboard</h2>
-    <label>Show as
-      <select id="aw-type">
-        <option value="metric">Number card</option><option value="line">Line chart</option>
-        <option value="bar">Bar chart</option><option value="area">Area chart</option>
-      </select></label>
-    <label id="aw-part-row">For
-      <select id="aw-part"></select></label>
-    <label>Period (charts)
-      <select id="aw-days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
-    <label>Dashboard panel
-      <select id="aw-panel"></select></label>
-    <label>Title
-      <input id="aw-label" maxlength="60" required></label>
-    <div class="de-actions">
-      <button type="button" class="de-btn" onclick="closeAddWidget()">Cancel</button>
-      <button type="submit" class="de-btn de-btn-primary">Add</button>
+    <fieldset class="dr-field" id="dr-kind-set">
+      <legend>Kind of number</legend>
+      <div class="dr-kinds" id="dr-kinds"></div>
+      <span class="dr-note" id="dr-kind-lock"></span>
+    </fieldset>
+
+    <div class="dr-two" id="dr-range-row">
+      <label class="dr-field">Unit <span class="dr-opt">(optional)</span><input id="dr-unit" maxlength="12" placeholder="lb, h, cases…"></label>
+      <label class="dr-field">Lowest allowed<input id="dr-min" inputmode="decimal" autocomplete="off"></label>
+      <label class="dr-field">Highest allowed<input id="dr-max" inputmode="decimal" autocomplete="off"></label>
     </div>
+    <span class="dr-err" id="dr-range-err"></span>
+
+    <fieldset class="dr-field" id="dr-goal-set">
+      <legend>Goal</legend>
+      <div class="dr-seg" id="dr-goal-dir">
+        <label><input type="radio" name="goal" value=""> No goal</label>
+        <label><input type="radio" name="goal" value="gte"> At least</label>
+        <label><input type="radio" name="goal" value="lte"> At most</label>
+      </div>
+      <div class="dr-goal-val"><input id="dr-goal" inputmode="decimal" autocomplete="off" placeholder="e.g. 95"><span id="dr-goal-unit"></span></div>
+      <span class="dr-sentence" id="dr-goal-sentence"></span>
+      <span class="dr-err" id="dr-goal-err"></span>
+    </fieldset>
+
+    <div class="dr-actions">
+      <button type="button" class="de-btn" onclick="closeEditor()">Cancel</button>
+      <button type="submit" class="de-btn de-btn-primary" id="dr-save">Save</button>
+    </div>
+
+    <section class="dr-dash" id="dr-dash">
+      <h3>On the DDS Dashboard</h3>
+      <p class="dr-note">Adding or removing happens right away.</p>
+      <div id="dr-widgets"></div>
+      <div class="dr-add-widget" id="dr-add-widget">
+        <div class="dr-styles" id="dr-styles"></div>
+        <label class="dr-field" id="dr-part-row">For<select id="dr-part"></select></label>
+        <div class="dr-two">
+          <label class="dr-field">Panel<select id="dr-panel"></select></label>
+          <label class="dr-field">Charts show<select id="dr-days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
+        </div>
+        <button type="button" class="de-btn" id="dr-add-btn" onclick="addWidget()">Add to dashboard</button>
+      </div>
+      <p class="dr-note" id="dr-dash-note"></p>
+    </section>
   </form>
 </div>
 
+<div class="de-toast" id="de-toast" role="status" hidden><span id="de-toast-text"></span><button type="button" id="de-toast-undo">Undo</button></div>
+
 <script>
 // ═══════════════════════════════════════════════════════════════════════════
-// FIELDS PER DEPARTMENT
-// `key` must match the Excel column name exactly (the dashboard reads it).
-// type: int (whole number) · num (decimal) · money ($) · pct (typed as %,
-//       saved as a fraction like the workbook: 97.5 → 0.975) · yn (Yes/No) ·
-//       text · auto (worked out from other fields, not typed)
-// Code Red / Code Yellow, OEE and Downtime are not here: they come from L2L.
+// FIELDS PER DEPARTMENT (built-in). `key` = the column name the dashboard reads.
+// type: int · num · money · pct (typed 97.5, saved 0.975 like the workbook) ·
+//       yn · text · auto (worked out, not typed)
 // ═══════════════════════════════════════════════════════════════════════════
 const NEAR_MISS = [
   { key: 'Near Miss Open',   type: 'int', min: 0 },
@@ -442,485 +566,31 @@ const DEPTS = [
   ]},
 ];
 
+
 // ═══════════════════════════════════════════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════════════════════════════════════════
-let dept = DEPTS[0];          // department shown
-let FIELDS = [];              // the metrics on the form right now (built-in + added, minus hidden)
-let DEFS = [];                // metric settings from the database (table metric_defs)
-let WIDGETS = [];             // dashboard widgets (to show and manage per metric)
-let part = '';                // line or site shown ('' for single-form departments)
-let dayEntries = {};          // entries saved for the date, keyed 'Sheet|Part'
-let excelRows = null;         // dashboard-data.json, for "last value" hints
-let dirty = false;
+let DEPT = DEPTS[0];
+let DATE = '';                // 'YYYY-MM-DD'
 let canEdit = false;
+let SAVED = {};               // 'Sheet|Part' → saved row for DATE
+let LAST = {};                // 'Sheet|Part|Key' → { raw, date }  newest value before DATE
+let DEFS = [];                // metric settings (metric_defs)
+let WIDGETS = [];             // dashboard widgets
+let FIELDS = [];              // metrics on the sheet now
+let ACK = {};                 // cell id → value the user confirmed as correct
+let mobilePart = 0;           // which line/site shows on a phone
+let excelRows = null;
 
-// ── Dates ─────────────────────────────────────────────────────────────────
-function pad(n) { return String(n).padStart(2, '0'); }
-function todayStr() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-function dateVal() { return document.getElementById('de-date').value; }
-function niceDate(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
-function excelSerial(s) { const [y, m, d] = s.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000); }
-function shiftDate(days) {
-  const [y, m, d] = dateVal().split('-').map(Number);
-  const t = new Date(y, m - 1, d + days);
-  setDate(t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()));
-}
-function setDate(s) {
-  if (!confirmLeave()) { document.getElementById('de-date').value = document.getElementById('de-date').dataset.current; return; }
-  document.getElementById('de-date').value = s;
-  document.getElementById('de-date').dataset.current = s;
-  loadDay();
-}
-
-// ── Metrics: built-in list + settings saved by admins ─────────────────────
-// A saved setting can rename a built-in metric, give it a target or hide it;
-// it can also add a brand-new metric to a department.
-function defFor(sheet, key) { return DEFS.find(d => d.sheet === sheet && d.key === key); }
-
-function allFieldsOf(d) {   // every metric, hidden ones included
-  const out = d.fields.map(f => {
-    const def = defFor(d.sheet, f.key);
-    return Object.assign({}, f, {
-      builtin: true,
-      label: (def && def.label) || f.label || f.key,
-      active: def ? def.active !== false : true,
-      target: def && def.target != null ? Number(def.target) : null,
-      target_dir: (def && def.target_dir) || 'gte',
-    });
-  });
-  DEFS.filter(x => x.sheet === d.sheet && !x.builtin && !d.fields.some(f => f.key === x.key))
-    .sort((a, b) => a.sort - b.sort)
-    .forEach(x => out.push({
-      key: x.key, label: x.label || x.key, type: x.type, unit: x.unit || undefined,
-      min: x.min_value != null ? Number(x.min_value) : (x.type === 'pct' ? 0 : undefined),
-      max: x.max_value != null ? Number(x.max_value) : (x.type === 'pct' ? 100 : undefined),
-      help: x.help || undefined, custom: true, active: x.active !== false,
-      target: x.target != null ? Number(x.target) : null, target_dir: x.target_dir || 'gte',
-    }));
-  return out;
-}
-function fieldsOf(d) { return allFieldsOf(d).filter(f => f.active); }
-
-// Is a typed value on target? (value in the same units people type, e.g. 97.5)
-function onTarget(f, typed) {
-  if (f.target == null || typed === '' || typed == null || isNaN(Number(typed))) return null;
-  return f.target_dir === 'lte' ? Number(typed) <= f.target : Number(typed) >= f.target;
-}
-function targetText(f) {
-  if (f.target == null) return '';
-  const u = f.type === 'pct' ? '%' : f.type === 'money' ? '' : (f.unit ? ' ' + f.unit : '');
-  return 'Goal: ' + (f.target_dir === 'lte' ? 'at most ' : 'at least ') + (f.type === 'money' ? '$' : '') + f.target.toLocaleString('en-US') + u;
-}
-
-// Last saved value per metric (filled by drawHints), in typed units
-let LAST = {};
-
-// Colors a box green/red against its goal while typing, says it in words,
-// and flags numbers far from last time (likely typos).
-function markTarget(f, input) {
-  const ok = onTarget(f, input.value);
-  input.classList.toggle('on', ok === true);
-  input.classList.toggle('off', ok === false);
-  const row = input.closest('.de-field');
-  if (!row) return;
-  const goal = row.querySelector('.de-goal');
-  if (goal) goal.textContent = ok === true ? '✓ meets goal' : ok === false ? '✗ misses goal' : '';
-  if (goal) goal.className = 'de-goal' + (ok === true ? ' ok' : ok === false ? ' bad' : '');
-  const warn = row.querySelector('.de-warn');
-  if (warn) { warn.textContent = unusual(f, input.value) || ''; }
-}
-
-// A note when a number is far from the last one entered (not a block)
-function unusual(f, typed) {
-  if (['text', 'yn', 'auto'].includes(f.type) || typed === '' || typed == null) return '';
-  const now = Number(typed), last = LAST[f.key];
-  if (isNaN(now) || !last || last.typed == null || isNaN(last.typed)) return '';
-  const was = last.typed, diff = Math.abs(now - was);
-  const shown = show(f, f.type === 'pct' ? was / 100 : was);
-  if (f.type === 'pct') return diff >= 15 ? '⚠ ' + (now > was ? 'Much higher' : 'Much lower') + ' than last time (' + shown + '). Double-check.' : '';
-  if (was !== 0 && (now / was >= 8 || now / was <= 0.125) && diff >= 5) return '⚠ About ' + (now > was ? Math.round(now / was) + '× more' : Math.round(was / now || 0) + '× less') + ' than last time (' + shown + '). Extra or missing zero?';
-  if (diff / Math.max(Math.abs(was), 1) > 0.5 && diff >= 3) return '⚠ ' + (now > was ? 'Much higher' : 'Much lower') + ' than last time (' + shown + '). Double-check.';
-  return '';
-}
-
-// Day progress across all departments and lines/sites
-function drawProgress() {
-  let total = 0, done = 0;
-  DEPTS.forEach(d => partsOf(d).forEach(p => { total++; if (dayEntries[entryKey(d.sheet, p)]) done++; }));
-  document.getElementById('de-prog-count').textContent = done + ' of ' + total;
-  document.getElementById('de-prog-label').textContent = 'forms entered for ' + niceDate(dateVal()) + (done === total ? ' — all done ✓' : '');
-  document.getElementById('de-prog-fill').style.width = (total ? Math.round(done / total * 100) : 0) + '%';
-  document.getElementById('btn-next').hidden = done === total;
-}
-function goNext() {
-  for (const d of DEPTS) for (const p of partsOf(d)) {
-    if (!dayEntries[entryKey(d.sheet, p)]) {
-      if (!confirmLeave()) return;
-      dept = d; part = p; drawAll(); loadHistory();
-      const first = document.querySelector('#de-fields input, #de-fields select');
-      if (first) first.focus();
-      return;
-    }
-  }
-}
-
-// Fill empty boxes with the last saved values (review, then Save)
-function copyLast() {
-  let n = 0;
-  FIELDS.forEach((f, i) => {
-    if (['auto', 'text'].includes(f.type)) return;
-    const box = document.getElementById('fld-' + i);
-    const last = LAST[f.key];
-    if (!box || box.value !== '' || !last || last.raw == null || last.raw === '') return;
-    box.value = toBox(f, last.raw);
-    box.classList.add('copied');
-    markTarget(f, box);
-    n++;
-  });
-  recalc();
-  if (n) { dirty = true; NovusCore.Toast.info(n + ' box' + (n === 1 ? '' : 'es') + ' filled from last time — check them, then Save.'); }
-  else NovusCore.Toast.info('Nothing to copy: no empty boxes with an earlier value.');
-}
-
-// Enter jumps to the next box; Ctrl+S saves
-document.addEventListener('keydown', e => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-    e.preventDefault();
-    if (document.getElementById('mm').hidden && document.getElementById('aw').hidden) document.getElementById('de-save').click();
-    return;
-  }
-  if (e.key === 'Enter' && e.target.closest && e.target.closest('#de-fields') && e.target.tagName !== 'TEXTAREA') {
-    e.preventDefault();
-    const boxes = [...document.querySelectorAll('#de-fields input:not([disabled]), #de-fields select:not([disabled]), #de-fields textarea:not([disabled])')];
-    const i = boxes.indexOf(e.target);
-    if (i > -1 && i < boxes.length - 1) boxes[i + 1].focus();
-    else document.getElementById('de-save').focus();
-  }
-});
-
-// ── Values ────────────────────────────────────────────────────────────────
-function partsOf(d) { return d.parts === 'lines' ? (window.ACTIVE_PLANT.lines || []) : (d.parts || ['']); }
-function entryKey(sheet, p) { return sheet + '|' + (p || ''); }
-
-// Stored value → what goes in the box
-function toBox(f, v) {
-  if (v == null || v === '') return '';
-  if (f.type === 'pct') { const n = Number(v); return isNaN(n) ? '' : +(n <= 2 ? n * 100 : n).toFixed(2); }
-  return v;
-}
-// Box → stored value (null = left blank)
-function fromBox(f, raw) {
-  const s = String(raw).trim();
-  if (s === '') return null;
-  if (f.type === 'text' || f.type === 'yn') return s;
-  const n = Number(s);
-  if (isNaN(n)) return NaN;
-  return f.type === 'pct' ? n / 100 : n;
-}
-function show(f, v) {
-  if (v == null || v === '' || (typeof v === 'number' && isNaN(v))) return '—';
-  const kind = f.show || f.type;
-  const n = Number(v);
-  if (kind === 'pct') return isNaN(n) ? String(v) : (n <= 2 ? n * 100 : n).toFixed(1) + '%';
-  if (kind === 'money') return isNaN(n) ? String(v) : '$' + n.toLocaleString('en-US', { maximumFractionDigits: 3 });
-  if (kind === 'num' || kind === 'int') return isNaN(n) ? String(v) : n.toLocaleString('en-US', { maximumFractionDigits: 3 });
-  return String(v);
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// DRAWING
-// ═══════════════════════════════════════════════════════════════════════════
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-}
-
-function drawDepts() {
-  const box = document.getElementById('de-depts');
-  box.innerHTML = '';
-  DEPTS.forEach(d => {
-    const parts = partsOf(d);
-    const done = parts.filter(p => dayEntries[entryKey(d.sheet, p)]).length;
-    const b = el('button', 'de-dept' + (d === dept ? ' active' : '') + (done === parts.length ? ' done' : done ? ' partial' : ''));
-    b.type = 'button';
-    b.appendChild(el('span', 'de-dept-icon', d.icon));
-    b.appendChild(el('span', 'de-dept-name', d.title));
-    b.appendChild(el('span', 'de-dept-state', done === parts.length ? '✓ Entered' : parts.length > 1 ? done + ' of ' + parts.length + ' ' + d.partLabel.toLowerCase() + 's' : 'Not entered'));
-    b.onclick = () => { if (confirmLeave()) { dept = d; part = partsOf(d)[0]; drawAll(); loadHistory(); } };
-    box.appendChild(b);
-  });
-}
-
-function drawParts() {
-  const box = document.getElementById('de-parts');
-  box.innerHTML = '';
-  const parts = partsOf(dept);
-  if (parts.length < 2) return;
-  parts.forEach(p => {
-    const b = el('button', 'de-part' + (p === part ? ' active' : '') + (dayEntries[entryKey(dept.sheet, p)] ? ' done' : ''), p);
-    b.type = 'button';
-    b.onclick = () => { if (confirmLeave()) { part = p; drawAll(); } };
-    box.appendChild(b);
-  });
-}
-
-function drawForm() {
-  FIELDS = fieldsOf(dept);
-  const saved = dayEntries[entryKey(dept.sheet, part)];
-  const data = saved ? saved.data : {};
-  document.getElementById('de-form-title').textContent = dept.icon + ' ' + dept.title + (part ? ' — ' + part : '') + ' · ' + niceDate(dateVal());
-  document.getElementById('de-meta').textContent = saved
-    ? 'Saved by ' + (saved.entered_by || 'unknown') + ', ' + new Date(saved.updated_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. Blank boxes keep the Excel value, if there is one.'
-    : 'Nothing entered in the app for this day yet. Blank boxes keep the Excel value, if there is one.';
-
-  const box = document.getElementById('de-fields');
-  box.innerHTML = '';
-  FIELDS.forEach((f, i) => {
-    const row = el('div', 'de-field' + (f.type === 'text' ? ' wide' : ''));
-    const id = 'fld-' + i;
-    const label = el('label', null, f.label || f.key);
-    label.htmlFor = id;
-    if (f.help) label.appendChild(el('small', null, f.help));
-    row.appendChild(label);
-
-    const wrap = el('div', 'de-input');
-    let input;
-    if (f.type === 'auto') {
-      input = el('output', 'de-auto');
-    } else if (f.type === 'yn') {
-      input = el('select');
-      [['', '—'], ['YES', 'Yes'], ['NO', 'No']].forEach(([v, t]) => input.appendChild(new Option(t, v)));
-    } else if (f.type === 'text') {
-      input = el('textarea'); input.rows = 2; input.maxLength = 500;
-    } else {
-      input = el('input');
-      input.type = 'number';
-      input.inputMode = f.type === 'int' ? 'numeric' : 'decimal';
-      input.step = f.type === 'int' ? '1' : 'any';
-      if (f.min != null) input.min = f.min;
-      if (f.max != null) input.max = f.max;
-    }
-    input.id = id;
-    input.dataset.idx = i;
-    if (f.type !== 'auto') {
-      input.value = toBox(f, data[f.key]);
-      input.disabled = !canEdit;
-      input.addEventListener('input', () => { dirty = true; recalc(); input.classList.remove('bad', 'copied'); markTarget(f, input); drawSaveLabel(); });
-    }
-    wrap.appendChild(input);
-    const unit = f.type === 'pct' ? '%' : f.unit;
-    if (unit) wrap.appendChild(el('span', 'de-unit', unit));
-    row.appendChild(wrap);
-    const notes = el('div', 'de-notes');
-    notes.appendChild(el('span', 'de-goal', ''));     // ✓ meets goal / ✗ misses goal
-    notes.appendChild(el('span', 'de-hint', ''));     // goal + "Last: …" (drawHints)
-    row.appendChild(notes);
-    row.appendChild(el('div', 'de-warn', ''));        // unusual-value note
-    box.appendChild(row);
-    if (f.type !== 'auto') markTarget(f, input);
-  });
-  recalc();
-  drawHints();
-  document.getElementById('de-save').textContent = partsOf(dept).length > 1 ? 'Save ' + part : 'Save';
-  document.getElementById('de-save').disabled = !canEdit;
-  document.getElementById('de-clear').disabled = !canEdit;
-  document.getElementById('btn-copy').hidden = !canEdit;
-  document.getElementById('de-error').textContent = '';
-  dirty = false;
-}
-
-function drawAll() { drawDepts(); drawParts(); drawForm(); drawProgress(); drawSaveLabel(); }
-
-// Values in the form right now, keyed by Excel column. NaN = not a number.
-function formValues() {
-  const v = {};
-  FIELDS.forEach((f, i) => {
-    if (f.type === 'auto') return;
-    v[f.key] = fromBox(f, document.getElementById('fld-' + i).value);
-  });
-  return v;
-}
-
-function recalc() {
-  const v = formValues();
-  FIELDS.forEach((f, i) => {
-    if (f.type !== 'auto') return;
-    const out = document.getElementById('fld-' + i);
-    const val = f.calc(v);
-    out.textContent = show(f, val);
-    out.dataset.value = val == null ? '' : val;
-    const typed = val == null ? '' : (f.show === 'pct' ? val * 100 : val);
-    const ok = onTarget(Object.assign({}, f, { type: f.show || f.type }), typed);
-    out.classList.toggle('off', ok === false);
-    out.classList.toggle('on', ok === true);
-    const goal = out.closest('.de-field') && out.closest('.de-field').querySelector('.de-goal');
-    if (goal) { goal.textContent = ok === true ? '✓ meets goal' : ok === false ? '✗ misses goal' : ''; goal.className = 'de-goal' + (ok === true ? ' ok' : ok === false ? ' bad' : ''); }
-  });
-}
-
-// "Last: 49 · Dec 10" under each box: newest earlier value from the app,
-// or else from the Excel / Power Automate data.
-async function drawHints() {
-  const date = dateVal(), sheet = dept.sheet, p = part;
-  LAST = {};
-  let last = null, lastDate = null;
-  try {
-    const { data } = await NovusDB.entries.previous(sheet, p, date);
-    if (data) { last = data.data; lastDate = data.entry_date; }
-  } catch (_) {}
-  const excel = lastExcelRow(sheet, p, date);
-  if (sheet !== dept.sheet || p !== part || date !== dateVal()) return;   // user moved on
-  FIELDS.forEach((f, i) => {
-    let v = last ? last[f.key] : null, when = lastDate;
-    const ex = excel && excel.row[f.key];
-    const exOk = ex != null && String(ex).trim() !== '' && !String(ex).startsWith('#');
-    if ((v == null || v === '') && exOk) { v = ex; when = excel.date; }
-    else if (exOk && excel.date > (when || '')) { v = ex; when = excel.date; }
-    LAST[f.key] = (v == null || v === '') ? null : { raw: v, typed: Number(toBox(f, v)) };
-    const hint = document.querySelectorAll('#de-fields .de-hint')[i];
-    if (!hint) return;
-    const box = document.getElementById('fld-' + i);
-    if (box && f.type !== 'auto') { const w = hint.closest('.de-field').querySelector('.de-warn'); if (w) w.textContent = unusual(f, box.value) || ''; }
-    const lastText = (v == null || v === '' || f.type === 'text') ? '' : 'Last: ' + show(f, v) + ' · ' + niceDate(when);
-    hint.textContent = [targetText(f), lastText].filter(Boolean).join('  ·  ');
-  });
-}
-
-function lastExcelRow(sheet, p, date) {
-  if (!excelRows || !excelRows[sheet]) return null;
-  const limit = excelSerial(date);
-  const col = dept.partColumn || (dept.parts === 'lines' ? 'Line' : null);
-  let best = null;
-  excelRows[sheet].forEach(r => {
-    const n = Number(r.Date);
-    if (isNaN(n) || n >= limit) return;
-    if (col && String(r[col] || '').trim().toLowerCase() !== String(p).toLowerCase()) return;
-    if (!best || n > best.n) best = { n, row: r };
-  });
-  if (!best) return null;
-  const d = new Date(Date.UTC(1899, 11, 30) + best.n * 86400000);
-  return { row: best.row, date: d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) };
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// LOADING AND SAVING
-// ═══════════════════════════════════════════════════════════════════════════
-async function loadDay() {
-  const { data, error } = await NovusDB.entries.forDate(dateVal());
-  if (error) { NovusCore.Toast.error('Could not load entries: ' + error.message); }
-  dayEntries = {};
-  (data || []).forEach(r => { dayEntries[entryKey(r.sheet, r.part)] = r; });
-  drawAll();
-}
-
-function check(v) {
-  const problems = [];
-  FIELDS.forEach((f, i) => {
-    if (f.type === 'auto' || f.type === 'text' || f.type === 'yn') return;
-    const x = v[f.key];
-    const box = document.getElementById('fld-' + i);
-    let bad = '';
-    if (x == null) return;
-    if (isNaN(x)) bad = 'is not a number';
-    else if (f.type === 'int' && !Number.isInteger(x)) bad = 'must be a whole number';
-    else {
-      const shown = f.type === 'pct' ? x * 100 : x;
-      if (f.min != null && shown < f.min) bad = 'can\'t be below ' + f.min;
-      if (f.max != null && shown > f.max) bad = 'can\'t be above ' + f.max + (f.type === 'pct' ? '%' : '');
-    }
-    if (bad) { box.classList.add('bad'); problems.push((f.label || f.key).trim() + ' ' + bad); }
-  });
-  return problems;
-}
-
-async function save(evt) {
-  evt.preventDefault();
-  if (!canEdit) return;
-  const v = formValues();
-  const problems = check(v);
-  const err = document.getElementById('de-error');
-  if (problems.length) { err.textContent = problems.join(' · '); return; }
-
-  // Ask once if anything looks unusual (likely a typo)
-  const odd = [];
-  FIELDS.forEach((f, i) => {
-    const box = document.getElementById('fld-' + i);
-    const w = box && unusual(f, box.value);
-    if (w) odd.push('• ' + (f.label || f.key).trim() + ': ' + box.value + (f.type === 'pct' ? '%' : '') + ' — ' + w.replace('⚠ ', ''));
-  });
-  if (odd.length && !confirm('These look unusual:\n\n' + odd.join('\n') + '\n\nSave anyway?')) return;
-
-  // keep only boxes that were filled in, plus the worked-out fields
-  const data = {};
-  Object.keys(v).forEach(k => { if (v[k] != null) data[k] = v[k]; });
-  FIELDS.filter(f => f.type === 'auto').forEach(f => {
-    const val = f.calc(v);
-    if (val != null && isFinite(val)) data[f.key] = Math.round(val * 1e6) / 1e6;
-  });
-  if (!Object.keys(data).length) { err.textContent = 'Nothing to save: every box is empty.'; return; }
-
-  const btn = document.getElementById('de-save');
-  btn.disabled = true; btn.textContent = 'Saving…';
-  const user = NovusCore.getUser() || {};
-  const { error } = await NovusDB.entries.save(dateVal(), dept.sheet, part, data, user.username);
-  btn.disabled = false;
-  if (error) { err.textContent = 'Not saved: ' + error.message; drawSaveLabel(); return; }
-
-  dirty = false;
-  NovusCore.Toast.success(dept.title + (part ? ' ' + part : '') + ' saved for ' + niceDate(dateVal()));
-  // move on to the next line/site that isn't entered yet
-  const parts = partsOf(dept);
-  await loadDay();
-  const next = parts.find(p => !dayEntries[entryKey(dept.sheet, p)]);
-  if (parts.length > 1 && next && next !== part) { part = next; drawAll(); }
-  loadHistory();
-}
-function drawSaveLabel() {
-  const b = document.getElementById('de-save');
-  b.textContent = (partsOf(dept).length > 1 ? 'Save ' + part : 'Save') + (dirty ? ' •' : '');
-  b.title = dirty ? 'Unsaved changes' : '';
-}
-
-function clearForm() {
-  document.querySelectorAll('#de-fields input, #de-fields select, #de-fields textarea').forEach(i => { i.value = ''; i.classList.remove('bad'); });
-  dirty = true; recalc();
-}
-
-function confirmLeave() {
-  if (!dirty) return true;
-  if (confirm('You have unsaved numbers on this form. Leave without saving?')) { dirty = false; return true; }
-  return false;
-}
-window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-
-// ── Change history for the department ─────────────────────────────────────
-async function loadHistory() {
-  document.getElementById('de-hist-dept').textContent = dept.title;
-  const list = document.getElementById('de-history');
-  const { data, error } = await NovusDB.entries.history(dept.sheet, 15);
-  list.innerHTML = '';
-  if (error || !data || !data.length) { list.appendChild(el('li', 'de-muted', error ? 'Could not load the change log.' : 'No changes yet.')); return; }
-  const byKey = {}; allFieldsOf(dept).forEach(f => byKey[f.key] = f);
-  data.forEach(h => {
-    const li = el('li');
-    const when = new Date(h.changed_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    li.appendChild(el('div', 'de-h-top', when + ' · ' + (h.changed_by || 'unknown') + ' · for ' + niceDate(h.entry_date) + (h.part ? ' · ' + h.part : '')));
-    const oldD = h.old_data || {}, newD = h.new_data || {};
-    const keys = [...new Set([...Object.keys(oldD), ...Object.keys(newD)])].filter(k => JSON.stringify(oldD[k]) !== JSON.stringify(newD[k]));
-    const f = k => byKey[k] || { key: k, type: 'text' };
-    const changes = keys.slice(0, 6).map(k => (f(k).label || k).trim() + ': ' + (k in oldD ? show(f(k), oldD[k]) + ' → ' : '') + show(f(k), newD[k]));
-    li.appendChild(el('div', 'de-h-body', changes.join(' · ') + (keys.length > 6 ? ' · +' + (keys.length - 6) + ' more' : '')));
-    list.appendChild(li);
-  });
-}
-
-// ═══════════════════════════════════════════════════════════════════════════
-// METRIC MANAGER (admins): show/hide, rename, targets, add, dashboard widgets
-// ═══════════════════════════════════════════════════════════════════════════
-const TYPE_NAMES = { int: 'Whole number', num: 'Decimal', pct: 'Percent', money: 'Dollars', yn: 'Yes / No', text: 'Text', auto: 'Worked out' };
+const TYPE_INFO = {
+  int:   { name: 'Count',      example: 'holds, near misses, cases' },
+  num:   { name: 'Amount',     example: 'hours, CPM, pounds per hour' },
+  pct:   { name: 'Percent',    example: 'yield, pre-op pass rate' },
+  money: { name: 'Dollars',    example: 'cost per pound, variances' },
+  yn:    { name: 'Yes / No',   example: 'started up on time?' },
+  text:  { name: 'Notes',      example: 'downtime drivers, comments' },
+  auto:  { name: 'Worked out', example: '' },
+};
 const PANELS = [
   ['panel-safety', 'Safety'], ['panel-quality', 'Quality'], ['panel-production', 'Production Summary'],
   ['panel-sanitation', 'Sanitation'], ['panel-costs', 'Costs'], ['panel-hr', 'HR | Training'],
@@ -929,191 +599,982 @@ const PANELS = [
 const PANEL_FOR = { 'HR | Training': 'panel-hr', 'QA': 'panel-quality', 'Production': 'panel-production', 'Finance': 'panel-costs',
   'SAP': 'panel-sap', 'Warehouse': 'panel-warehouse', 'Inventory Control': 'panel-inventory', 'Maintenance': 'panel-production' };
 
+// ═══════════════════════════════════════════════════════════════════════════
+// SMALL HELPERS
+// ═══════════════════════════════════════════════════════════════════════════
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;   // always text, never HTML
+  return e;
+}
+function pad(n) { return String(n).padStart(2, '0'); }
+function isoOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function todayStr() { return isoOf(new Date()); }
+function dateObj(s) { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function niceDate(s) { return dateObj(s).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); }
+function daysAgo(s) { return Math.round((dateObj(todayStr()) - dateObj(s)) / 86400000); }
+function excelSerial(s) { const [y, m, d] = s.split('-').map(Number); return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000); }
+function partsOf(d) { return d.parts === 'lines' ? (window.ACTIVE_PLANT.lines || []) : (d.parts || ['']); }
+function key(sheet, part) { return sheet + '|' + (part || ''); }
+function fmtNum(n, digits) { return Number(n).toLocaleString('en-US', { maximumFractionDigits: digits == null ? 3 : digits }); }
+
+// typed text → number in "typed units" (97.5 for 97.5%). Accepts 19,100  96%  $1.25
+function parseTyped(text) {
+  const s = String(text == null ? '' : text).trim().replace(/[,\s$%]/g, '');
+  if (s === '') return null;
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+  return Number(s);
+}
+// stored value → typed units
+function typedOf(f, raw) {
+  if (raw == null || raw === '') return null;
+  if (f.type === 'yn' || f.type === 'text') return raw;
+  const n = Number(raw);
+  if (isNaN(n)) return null;
+  return (f.type === 'pct' || f.show === 'pct') ? (Math.abs(n) <= 2 ? n * 100 : n) : n;
+}
+// typed units → what's saved (percent saved as a fraction, like the workbook)
+function storedOf(f, typed) { return f.type === 'pct' ? Math.round(typed * 10000) / 1000000 : typed; }
+function showTyped(f, v) {
+  if (v == null || v === '' || (typeof v === 'number' && isNaN(v))) return '—';
+  const t = f.show || f.type;
+  if (t === 'yn') return v === 'YES' ? 'Yes' : v === 'NO' ? 'No' : String(v);
+  if (t === 'text') return String(v);
+  if (t === 'pct') return fmtNum(v, 1) + '%';
+  if (t === 'money') return '$' + fmtNum(v, 3);
+  return fmtNum(v) + (f.unit && t !== 'auto' ? ' ' + f.unit : '');
+}
+function unitLabel(f) { return (f.type === 'pct' || f.show === 'pct') ? '%' : f.type === 'money' ? '$' : (f.unit || ''); }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// METRICS = built-in list + admins' saved changes (rename, goal, hide, order)
+// ═══════════════════════════════════════════════════════════════════════════
+function defFor(sheet, k) { return DEFS.find(d => d.sheet === sheet && d.key === k); }
+function allFieldsOf(d) {
+  const list = d.fields.map((f, i) => {
+    const def = defFor(d.sheet, f.key);
+    return Object.assign({}, f, {
+      builtin: true, label: (def && def.label) || f.label || f.key,
+      help: (def && def.help) || f.help, active: def ? def.active !== false : true,
+      target: def && def.target != null ? Number(def.target) : null, target_dir: (def && def.target_dir) || 'gte',
+      sort: def && def.sort ? def.sort : (i + 1) * 10,
+    });
+  });
+  DEFS.filter(x => x.sheet === d.sheet && !x.builtin && !d.fields.some(f => f.key === x.key)).forEach(x => list.push({
+    key: x.key, label: x.label || x.key, type: x.type, unit: x.unit || undefined, help: x.help || undefined,
+    min: x.min_value != null ? Number(x.min_value) : undefined, max: x.max_value != null ? Number(x.max_value) : undefined,
+    custom: true, active: x.active !== false,
+    target: x.target != null ? Number(x.target) : null, target_dir: x.target_dir || 'gte', sort: x.sort || 9999,
+  }));
+  return list.sort((a, b) => a.sort - b.sort);
+}
+function fieldsOf(d) { return allFieldsOf(d).filter(f => f.active); }
+function goalMet(f, typed) {
+  if (f.target == null || typed == null || typed === '' || isNaN(Number(typed))) return null;
+  return f.target_dir === 'lte' ? Number(typed) <= f.target : Number(typed) >= f.target;
+}
+function goalText(f) {
+  if (f.target == null) return '';
+  const u = unitLabel(f);
+  const v = u === '$' ? '$' + fmtNum(f.target) : fmtNum(f.target) + (u === '%' ? '%' : u ? ' ' + u : '');
+  return (f.target_dir === 'lte' ? 'Goal ≤ ' : 'Goal ≥ ') + v;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CHECKS on one box: errors block saving, warnings need a "yes, it's right"
+// ═══════════════════════════════════════════════════════════════════════════
+function checkCell(f, text, part) {
+  const out = { error: '', warn: '', fix: null };
+  if (f.type === 'auto' || f.type === 'yn' || f.type === 'text') return out;
+  const v = parseTyped(text);
+  if (v == null) return out;
+  if (isNaN(v)) { out.error = 'Numbers only (commas, % and $ are fine).'; return out; }
+  if (f.type === 'int' && !Number.isInteger(v)) { out.error = 'Whole numbers only.'; return out; }
+  const min = f.min != null ? f.min : (['int', 'num', 'pct'].includes(f.type) ? 0 : null);
+  const max = f.max != null ? f.max : (f.type === 'pct' ? 100 : null);
+  if (min != null && v < min) { out.error = 'Can\'t be below ' + fmtNum(min) + (f.type === 'pct' ? '%' : '') + '.'; return out; }
+  if (max != null && v > max) { out.error = 'Can\'t be above ' + fmtNum(max) + (f.type === 'pct' ? '%' : '') + '.'; return out; }
+
+  const last = LAST[key(DEPT.sheet, part) + '|' + f.key];
+  const was = last ? typedOf(f, last.raw) : null;
+  // Percent typed as a fraction (0.965 instead of 96.5)
+  if (f.type === 'pct' && v > 0 && v <= 1 && (was == null || was > 2)) {
+    out.warn = 'This looks like a fraction. Did you mean ' + fmtNum(v * 100, 1) + '%?';
+    out.fix = { label: 'Use ' + fmtNum(v * 100, 1) + '%', value: String(+(v * 100).toFixed(2)) };
+    return out;
+  }
+  if (was == null || isNaN(was)) return out;
+  const diff = Math.abs(v - was);
+  const wasText = showTyped(f, was);
+  if (f.type === 'pct') { if (diff >= 15) out.warn = (v > was ? 'Much higher' : 'Much lower') + ' than last time (' + wasText + ').'; return out; }
+  if (was !== 0 && v !== 0 && (v / was >= 8 || v / was <= 0.125) && diff >= 5) {
+    out.warn = 'About ' + (v > was ? Math.round(v / was) + '× more' : Math.round(was / v) + '× less') + ' than last time (' + wasText + '). Extra or missing zero?';
+  } else if (diff / Math.max(Math.abs(was), 1) > 1 && diff >= 10) {
+    // more than double (or less than half) AND a real-sized jump; small day-to-day
+    // swings (2 holds → 5 holds) are normal and must not raise false alarms
+    out.warn = (v > was ? 'More than double' : 'Less than half of') + ' last time (' + wasText + ').';
+  }
+  return out;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DRAFTS: every keystroke is kept in this browser until saved, so switching
+// department, closing the tab or a dropped connection loses nothing.
+// ═══════════════════════════════════════════════════════════════════════════
+function draftKey() { return 'de_draft|' + DATE + '|' + DEPT.sheet; }
+function readDraft() { try { return JSON.parse(localStorage.getItem(draftKey())) || null; } catch (_) { return null; } }
+function writeDraft(d) {
+  try {
+    const hasAny = d && Object.keys(d.parts || {}).some(p => Object.keys(d.parts[p]).length);
+    if (hasAny) localStorage.setItem(draftKey(), JSON.stringify(d)); else localStorage.removeItem(draftKey());
+  } catch (_) {}
+}
+function hasDraft(sheet) {
+  try { const d = JSON.parse(localStorage.getItem('de_draft|' + DATE + '|' + sheet)); return !!(d && Object.keys(d.parts || {}).some(p => Object.keys(d.parts[p]).length)); }
+  catch (_) { return false; }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DATE
+// ═══════════════════════════════════════════════════════════════════════════
+function setDate(s) {
+  if (s > todayStr()) { toast('You can\'t enter numbers for a future date.'); s = todayStr(); }
+  DATE = s;
+  const box = document.getElementById('de-date'); box.value = s; box.max = todayStr();
+  const ago = daysAgo(s);
+  document.getElementById('de-date-label').textContent = niceDate(s) + (ago === 0 ? ' · today' : ago === 1 ? ' · yesterday' : '');
+  document.getElementById('btn-next-day').disabled = s >= todayStr();
+  const note = document.getElementById('de-date-note');
+  note.textContent = ago > 7 ? '⚠ That\'s ' + ago + ' days ago. Make sure this is the day you mean.' : '';
+  note.className = 'de-date-note' + (ago > 7 ? ' warn' : '');
+  return loadDay();
+}
+function shiftDate(n) { const d = dateObj(DATE); d.setDate(d.getDate() + n); setDate(isoOf(d)); }
+function pickDate() { const b = document.getElementById('de-date'); if (b.showPicker) b.showPicker(); else b.focus(); }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// LOADING
+// ═══════════════════════════════════════════════════════════════════════════
+async function loadDay() {
+  const [day, hist] = await Promise.all([
+    NovusDB.entries.forDate(DATE),
+    NovusDB.entries.since(isoOf(new Date(dateObj(DATE).getTime() - 120 * 86400000))),
+  ]);
+  SAVED = {};
+  (day.data || []).forEach(r => { SAVED[key(r.sheet, r.part)] = r; });
+  LAST = {};
+  const put = (k, raw, d) => { if (raw == null || raw === '' || String(raw).startsWith('#')) return; if (!LAST[k] || LAST[k].date < d) LAST[k] = { raw, date: d }; };
+  (hist.data || []).forEach(r => { if (r.entry_date < DATE) Object.keys(r.data || {}).forEach(f => put(key(r.sheet, r.part) + '|' + f, r.data[f], r.entry_date)); });
+  if (excelRows) addExcelLast(put);
+  ACK = {};
+  drawAll();
+}
+function addExcelLast(put) {
+  const limit = excelSerial(DATE);
+  DEPTS.forEach(d => {
+    const col = d.partColumn || (d.parts === 'lines' ? 'Line' : null);
+    (excelRows[d.sheet] || []).forEach(r => {
+      const n = Math.floor(Number(r.Date)); if (isNaN(n) || n >= limit) return;
+      const dt = new Date(Date.UTC(1899, 11, 30) + n * 86400000);
+      const ds = dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1) + '-' + pad(dt.getUTCDate());
+      const p = col ? partsOf(d).find(x => x.toLowerCase() === String(r[col] || '').trim().toLowerCase()) : '';
+      if (p === undefined) return;
+      Object.keys(r).forEach(f => put(key(d.sheet, p) + '|' + f, r[f], ds));
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// DRAWING
+// ═══════════════════════════════════════════════════════════════════════════
+function drawAll() { reviewSig = ''; drawProgress(); drawDepts(); drawSheet(); drawReview(); loadHistory(); }
+
+function deptState(d) {
+  const parts = partsOf(d);
+  const done = parts.filter(p => SAVED[key(d.sheet, p)]).length;
+  return { done, total: parts.length };
+}
+function drawProgress() {
+  let done = 0, total = 0;
+  DEPTS.forEach(d => { const s = deptState(d); done += s.done; total += s.total; });
+  document.getElementById('de-prog-count').textContent = done + ' of ' + total;
+  document.getElementById('de-prog-label').textContent = done === total ? 'forms entered — all done ✓' : 'forms entered';
+  document.getElementById('de-prog-fill').style.width = (total ? done / total * 100 : 0) + '%';
+  document.getElementById('btn-next').hidden = done === total || !canEdit;
+}
+function drawDepts() {
+  const box = document.getElementById('de-depts');
+  box.innerHTML = '';
+  DEPTS.forEach(d => {
+    const s = deptState(d);
+    const b = el('button', 'de-dept' + (d === DEPT ? ' active' : ''));
+    b.type = 'button';
+    const mark = el('span', 'de-dept-mark ' + (s.done === s.total ? 'done' : s.done ? 'part' : ''), s.done === s.total ? '✓' : '');
+    const name = el('span', 'de-dept-name', d.title);
+    const sub = el('span', 'de-dept-sub', s.total > 1 ? s.done + ' of ' + s.total + ' ' + d.partLabel.toLowerCase() + 's' : (s.done ? 'Entered' : 'Not entered'));
+    b.append(mark, name, sub);
+    if (hasDraft(d.sheet)) b.appendChild(el('span', 'de-dept-draft', 'unsaved'));
+    b.onclick = () => { DEPT = d; mobilePart = 0; closeMetrics(true); drawAll(); focusFirst(); };
+    box.appendChild(b);
+  });
+}
+
+// The sheet: one row per metric, one column per line/site (one column for
+// single-form departments). On a phone only one line/site shows at a time.
+function drawSheet() {
+  reviewSig = '';                         // boxes are rebuilt, so the review must be too
+  FIELDS = fieldsOf(DEPT);
+  const parts = partsOf(DEPT);
+  const multi = parts.length > 1;
+  const draft = readDraft() || { parts: {} };
+  document.getElementById('de-title').textContent = DEPT.icon + ' ' + DEPT.title;
+  document.getElementById('btn-copy').hidden = !canEdit;
+  document.getElementById('btn-metrics').hidden = !canEdit;
+
+  // status line
+  const saved = parts.map(p => SAVED[key(DEPT.sheet, p)]).filter(Boolean);
+  const st = document.getElementById('de-status');
+  if (!saved.length) st.textContent = 'Nothing saved for ' + niceDate(DATE) + ' yet.';
+  else {
+    const newest = saved.sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1))[0];
+    st.textContent = (multi ? saved.length + ' of ' + parts.length + ' saved · last ' : 'Saved ') + 'by ' + (newest.entered_by || 'someone') + ', ' +
+      new Date(newest.updated_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '. Changing a number replaces it; the old one stays in the change log.';
+  }
+  // draft banner
+  const dcount = Object.keys(draft.parts).reduce((n, p) => n + Object.keys(draft.parts[p]).length, 0);
+  document.getElementById('de-draft-banner').hidden = !dcount;
+  document.getElementById('de-draft-text').textContent = dcount ? dcount + ' unsaved change' + (dcount === 1 ? '' : 's') + ' kept from ' + (draft.at ? new Date(draft.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'earlier') + '. Review them, then Save.' : '';
+
+  // phone: line/site picker
+  const pm = document.getElementById('de-parts-mobile'); pm.innerHTML = '';
+  if (multi) parts.forEach((p, i) => {
+    const b = el('button', 'de-chip' + (i === mobilePart ? ' active' : '') + (SAVED[key(DEPT.sheet, p)] ? ' done' : ''), p);
+    b.type = 'button'; b.onclick = () => { mobilePart = i; drawSheet(); drawReview(); };
+    pm.appendChild(b);
+  });
+
+  const t = document.getElementById('de-sheet');
+  t.innerHTML = '';
+  t.className = 'de-sheet' + (multi ? ' multi' : ' single');
+  const head = el('thead'); const hr = el('tr');
+  hr.appendChild(el('th', 'de-th-metric', 'Metric'));
+  parts.forEach((p, pi) => {
+    const th = el('th', 'de-th-part' + (pi === mobilePart ? ' m-show' : ''));
+    th.appendChild(el('div', null, multi ? p : 'Value'));
+    if (multi) th.appendChild(el('div', 'de-th-state', SAVED[key(DEPT.sheet, p)] ? '✓ saved' : 'not saved'));
+    hr.appendChild(th);
+  });
+  if (!multi) hr.appendChild(el('th', 'de-th-info', 'Last time · goal'));
+  head.appendChild(hr); t.appendChild(head);
+
+  const body = el('tbody');
+  FIELDS.forEach((f, fi) => {
+    const tr = el('tr', 'de-row' + (f.type === 'text' ? ' de-row-text' : ''));
+    const th = el('th', 'de-metric'); th.scope = 'row';
+    th.appendChild(el('div', 'de-metric-name', f.label));
+    const u = unitLabel(f);
+    const unitNote = multi && u && !['yn', 'text'].includes(f.type) ? 'in ' + (u === '$' ? 'dollars' : u === '%' ? '%' : u) : '';
+    const sub = [f.help, unitNote, multi ? goalText(f) : ''].filter(Boolean).join(' · ');
+    if (sub) th.appendChild(el('div', 'de-metric-help', sub));
+    tr.appendChild(th);
+    parts.forEach((p, pi) => tr.appendChild(cellFor(f, fi, p, pi, draft)));
+    if (!multi) {
+      const info = el('td', 'de-info');
+      const last = LAST[key(DEPT.sheet, '') + '|' + f.key];
+      if (last && f.type !== 'text') info.appendChild(el('div', null, 'Last: ' + showTyped(f, typedOf(f, last.raw)) + ' · ' + niceDate(last.date)));
+      if (f.target != null) info.appendChild(el('div', 'de-goal-text', goalText(f)));
+      tr.appendChild(info);
+    }
+    body.appendChild(tr);
+  });
+  t.appendChild(body);
+  recalcAll();
+}
+
+function cellFor(f, fi, p, pi, draft) {
+  const td = el('td', 'de-cell' + (pi === mobilePart ? ' m-show' : ''));
+  const id = 'c-' + pi + '-' + fi;
+  const savedRow = SAVED[key(DEPT.sheet, p)];
+  const savedVal = savedRow ? savedRow.data[f.key] : undefined;
+  if (f.type === 'auto') {
+    const out = el('output', 'de-auto'); out.id = id; out.dataset.part = p; out.dataset.fi = fi;
+    td.appendChild(out); return td;
+  }
+  const wrap = el('div', 'de-box');
+  let input;
+  if (f.type === 'yn') {
+    input = el('select');
+    [['', '—'], ['YES', 'Yes'], ['NO', 'No']].forEach(([v, t]) => input.appendChild(new Option(t, v)));
+  } else if (f.type === 'text') {
+    input = el('textarea'); input.rows = 2; input.maxLength = 500;
+  } else {
+    input = el('input');
+    input.type = 'text';                                       // not type=number: no silent drops, no scroll-wheel changes
+    input.inputMode = f.type === 'int' ? 'numeric' : 'decimal';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+  }
+  input.id = id; input.dataset.part = p; input.dataset.fi = fi;
+  input.setAttribute('aria-label', f.label + (p ? ' — ' + p : ''));
+  const savedText = savedVal == null || savedVal === '' ? '' : (f.type === 'yn' || f.type === 'text' ? String(savedVal) : String(+typedOf(f, savedVal).toFixed(4)));
+  input.dataset.saved = savedText;
+  const d = draft.parts[p] && draft.parts[p][f.key];
+  input.value = d != null ? d : savedText;
+  input.disabled = !canEdit;
+  input.addEventListener(f.type === 'yn' ? 'change' : 'input', () => onEdit(input, f));
+  input.addEventListener('blur', () => tidy(input, f));
+  wrap.appendChild(input);
+  const u = unitLabel(f);
+  if (u && f.type !== 'yn' && f.type !== 'text') wrap.appendChild(el('span', 'de-unit', u));
+  wrap.appendChild(el('span', 'de-mark'));      // ✓ / ✗ against the goal
+  td.appendChild(wrap);
+  td.appendChild(el('div', 'de-msg'));          // error / warning text
+  paintCell(input, f);
+  return td;
+}
+
+// After typing: keep the draft, re-check, re-total
+function onEdit(input, f) {
+  input.classList.remove('copied');
+  const d = readDraft() || { parts: {} };
+  const p = input.dataset.part;
+  d.parts[p] = d.parts[p] || {};
+  if (input.value === input.dataset.saved) delete d.parts[p][f.key]; else d.parts[p][f.key] = input.value;
+  d.at = new Date().toISOString();
+  writeDraft(d);
+  paintCell(input, f);
+  recalcAll();
+  drawReview();
+  const dot = document.querySelector('.de-dept.active .de-dept-draft');
+  if (!dot && hasDraft(DEPT.sheet)) drawDepts();
+}
+// On leaving a box: show the number neatly (19100 → 19,100)
+function tidy(input, f) {
+  if (['yn', 'text'].includes(f.type)) return;
+  const v = parseTyped(input.value);
+  if (v != null && !isNaN(v) && !checkCell(f, input.value, input.dataset.part).error) {
+    const neat = f.type === 'int' ? fmtNum(v, 0) : fmtNum(v, 4);
+    if (neat !== input.value) { input.value = neat; onEdit(input, f); }
+  }
+}
+function paintCell(input, f) {
+  const td = input.closest('td');
+  const p = input.dataset.part;
+  const r = checkCell(f, input.value, p);
+  const acked = ACK[input.id] === input.value;
+  const msg = td.querySelector('.de-msg');
+  td.classList.toggle('err', !!r.error);
+  td.classList.toggle('warn', !r.error && !!r.warn && !acked);
+  td.classList.toggle('changed', input.value !== input.dataset.saved);
+  // Only rebuild the message when it changes, so a button being clicked
+  // is never swapped out from under the pointer.
+  const sig = [r.error, acked ? '' : r.warn, r.fix ? r.fix.value : ''].join('|');
+  if (td.dataset.sig !== sig) {
+  td.dataset.sig = sig;
+  msg.innerHTML = '';
+  if (r.error) msg.appendChild(el('span', null, r.error));
+  else if (r.warn && !acked) {
+    msg.appendChild(el('span', null, '⚠ ' + r.warn + ' '));
+    if (r.fix) { const b = el('button', 'de-link', r.fix.label); b.type = 'button'; b.onclick = () => { input.value = r.fix.value; onEdit(input, f); input.focus(); }; msg.appendChild(b); }
+    const ok = el('button', 'de-link', 'It\'s correct'); ok.type = 'button';
+    ok.onclick = () => { ACK[input.id] = input.value; paintCell(input, f); drawReview(); };
+    msg.appendChild(ok);
+  }
+  }
+  const typed = ['yn', 'text'].includes(f.type) ? null : parseTyped(input.value);
+  const met = r.error ? null : goalMet(f, typed);
+  const mark = td.querySelector('.de-mark');
+  mark.textContent = met === true ? '✓' : met === false ? '✗' : '';
+  mark.title = met === true ? 'Meets the goal' : met === false ? 'Misses the goal' : '';
+  td.classList.toggle('goal-ok', met === true);
+  td.classList.toggle('goal-bad', met === false);
+}
+
+// Worked-out metrics (Attainment, Fill Rate %, …) for every line/site
+function valuesFor(p, pi) {
+  const v = {};
+  FIELDS.forEach((f, fi) => {
+    if (f.type === 'auto') return;
+    const box = document.getElementById('c-' + pi + '-' + fi);
+    if (!box) return;
+    if (f.type === 'yn' || f.type === 'text') { v[f.key] = box.value || null; return; }
+    const t = parseTyped(box.value);
+    v[f.key] = t == null || isNaN(t) ? null : storedOf(f, t);
+  });
+  return v;
+}
+function recalcAll() {
+  partsOf(DEPT).forEach((p, pi) => {
+    const v = valuesFor(p, pi);
+    FIELDS.forEach((f, fi) => {
+      if (f.type !== 'auto') return;
+      const out = document.getElementById('c-' + pi + '-' + fi);
+      const val = f.calc(v);
+      const typed = val == null || !isFinite(val) ? null : typedOf(f, val);
+      out.textContent = typed == null ? '—' : '= ' + showTyped(f, typed);
+      const met = goalMet(f, typed);
+      out.classList.toggle('goal-ok', met === true);
+      out.classList.toggle('goal-bad', met === false);
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// REVIEW PANEL + SAVE
+// ═══════════════════════════════════════════════════════════════════════════
+function pendingChanges() {
+  const out = [];   // { part, pi, changed: n, errors: [], warns: [] }
+  partsOf(DEPT).forEach((p, pi) => {
+    const item = { part: p, pi, changed: 0, filled: 0, errors: [], warns: [] };
+    FIELDS.forEach((f, fi) => {
+      if (f.type === 'auto') return;
+      const box = document.getElementById('c-' + pi + '-' + fi);
+      if (!box) return;
+      if (box.value !== '') item.filled++;
+      if (box.value !== box.dataset.saved) item.changed++;
+      const r = checkCell(f, box.value, p);
+      if (r.error) item.errors.push({ f, box, text: r.error });
+      else if (r.warn && ACK[box.id] !== box.value) item.warns.push({ f, box, text: r.warn });
+    });
+    out.push(item);
+  });
+  return out;
+}
+
+let reviewSig = '';
+function drawReview() {
+  const items = pendingChanges();
+  const multi = items.length > 1;
+  const body = document.getElementById('de-review-body');
+  const changed = items.filter(i => i.changed);
+  const errors = items.flatMap(i => i.errors.map(e => Object.assign({ part: i.part }, e)));
+  const warns = items.flatMap(i => i.warns.map(e => Object.assign({ part: i.part }, e)));
+  const sig = JSON.stringify([DEPT.sheet, DATE, canEdit, changed.map(i => [i.part, i.changed]), errors.map(e => [e.box.id, e.text]), warns.map(e => [e.box.id, e.text])]);
+  if (sig === reviewSig) return;          // nothing new: keep the panel (and any button being clicked)
+  reviewSig = sig;
+  body.innerHTML = '';
+
+  if (!canEdit) { body.appendChild(el('p', 'de-r-muted', 'View only.')); }
+  else if (!changed.length) body.appendChild(el('p', 'de-r-muted', 'No changes yet. Type the numbers you have; empty boxes are fine.'));
+  else {
+    const ul = el('ul', 'de-r-list');
+    changed.forEach(i => ul.appendChild(el('li', null, (multi ? i.part + ': ' : '') + i.changed + ' change' + (i.changed === 1 ? '' : 's') + (SAVED[key(DEPT.sheet, i.part)] ? ' (replaces saved)' : ''))));
+    body.appendChild(ul);
+  }
+  const listProblems = (arr, cls, title) => {
+    if (!arr.length) return;
+    body.appendChild(el('div', 'de-r-h ' + cls, title));
+    const ul = el('ul', 'de-r-list ' + cls);
+    arr.forEach(x => {
+      const li = el('li');
+      const go = el('button', 'de-link', (multi ? x.part + ' · ' : '') + x.f.label); go.type = 'button';
+      go.onclick = () => { if (multi) { mobilePart = partsOf(DEPT).indexOf(x.part); document.querySelectorAll('.m-show').forEach(n => n.classList.remove('m-show')); } x.box.focus(); x.box.scrollIntoView({ block: 'center' }); };
+      li.append(go, el('span', null, ' — ' + x.text));
+      ul.appendChild(li);
+    });
+    body.appendChild(ul);
+  };
+  listProblems(errors, 'bad', errors.length + ' to fix before saving');
+  listProblems(warns, 'warn', warns.length + ' to double-check');
+
+  const btn = document.getElementById('btn-save');
+  const why = document.getElementById('de-save-why');
+  btn.hidden = !canEdit;
+  const what = multi ? (changed.length + ' ' + DEPT.partLabel.toLowerCase() + (changed.length === 1 ? '' : 's')) : DEPT.title;
+  if (!changed.length) { btn.disabled = true; btn.textContent = 'Save'; why.textContent = ''; }
+  else if (errors.length) { btn.disabled = true; btn.textContent = 'Save ' + what; why.textContent = 'Fix the red boxes first.'; }
+  else if (warns.length) { btn.disabled = true; btn.textContent = 'Check ' + warns.length + ' number' + (warns.length === 1 ? '' : 's') + ' first'; why.textContent = 'Fix the amber box, or click "It\'s correct" under it.'; }
+  else { btn.disabled = false; btn.textContent = 'Save ' + what + ' · ' + niceDate(DATE); why.textContent = ''; }
+}
+
+async function save() {
+  if (!canEdit) return;
+  const items = pendingChanges().filter(i => i.changed);
+  if (!items.length || items.some(i => i.errors.length || i.warns.length)) return;
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true; btn.textContent = 'Saving…';
+  const user = NovusCore.getUser() || {};
+  const undo = [];
+  // Save only the boxes this person changed, on top of the NEWEST saved copy,
+  // so two people entering the same department never wipe out each other's numbers.
+  const fresh = {};
+  ((await NovusDB.entries.forDate(DATE)).data || []).forEach(r => { fresh[key(r.sheet, r.part)] = r; });
+  let mergedOthers = false;
+  for (const i of items) {
+    const latest = fresh[key(DEPT.sheet, i.part)];
+    const loaded = SAVED[key(DEPT.sheet, i.part)];
+    if (latest && (!loaded || latest.updated_at !== loaded.updated_at)) mergedOthers = true;
+    const data = Object.assign({}, latest ? latest.data : {});
+    FIELDS.forEach((f, fi) => {
+      if (f.type === 'auto') return;
+      const box = document.getElementById('c-' + i.pi + '-' + fi);
+      if (!box || box.value === box.dataset.saved) return;              // untouched: keep what's saved
+      let val = null;
+      if (f.type === 'yn' || f.type === 'text') val = box.value || null;
+      else { const t = parseTyped(box.value); val = t == null ? null : storedOf(f, t); }
+      if (val == null) delete data[f.key]; else data[f.key] = val;       // emptied box = remove that number
+    });
+    FIELDS.filter(f => f.type === 'auto').forEach(f => {
+      const x = f.calc(data);
+      if (x != null && isFinite(x)) data[f.key] = Math.round(x * 1e6) / 1e6; else delete data[f.key];
+    });
+    let error = null;
+    if (!Object.keys(data).length) {
+      if (latest) ({ error } = await NovusDB.entries.remove(DATE, DEPT.sheet, i.part));
+    } else ({ error } = await NovusDB.entries.save(DATE, DEPT.sheet, i.part, data, user.username));
+    if (error) { toast('Not saved: ' + error.message); reviewSig = ''; drawReview(); return; }
+    undo.push({ date: DATE, sheet: DEPT.sheet, part: i.part, prev: latest ? latest.data : null });
+  }
+  const d = readDraft() || { parts: {} };
+  items.forEach(i => delete d.parts[i.part]);
+  writeDraft(d);
+  const sheet = DEPT.sheet;
+  await loadDay();
+  toast('Saved ' + (items.length > 1 ? items.length + ' ' + DEPT.partLabel.toLowerCase() + 's' : DEPT.title + (items[0].part ? ' ' + items[0].part : '')) + ' for ' + niceDate(undo[0].date) +
+        (mergedOthers ? '. Someone else saved here too; their other numbers were kept.' : ''), async () => {
+    for (const u of undo) {
+      if (u.prev) await NovusDB.entries.save(u.date, u.sheet, u.part, u.prev, user.username);
+      else await NovusDB.entries.remove(u.date, u.sheet, u.part);
+    }
+    await loadDay();
+    toast('Undone — ' + (sheet === DEPT.sheet ? 'the numbers are back to before.' : 'restored.'));
+  });
+}
+
+function discardDraft() {
+  writeDraft(null);
+  ACK = {};
+  drawAll();
+  toast('Unsaved changes discarded.');
+}
+
+// Fill empty boxes with the last saved value (dashed until edited)
+function copyLast() {
+  let n = 0;
+  partsOf(DEPT).forEach((p, pi) => FIELDS.forEach((f, fi) => {
+    if (['auto', 'text'].includes(f.type)) return;
+    const box = document.getElementById('c-' + pi + '-' + fi);
+    const last = LAST[key(DEPT.sheet, p) + '|' + f.key];
+    if (!box || box.disabled || box.value !== '' || !last) return;
+    box.value = f.type === 'yn' ? String(last.raw) : String(+typedOf(f, last.raw).toFixed(4));
+    onEdit(box, f);
+    box.classList.add('copied');
+    n++;
+  }));
+  toast(n ? n + ' empty box' + (n === 1 ? '' : 'es') + ' filled from last time (dashed). Check them before saving.' : 'Nothing to copy: no empty boxes with an earlier value.');
+}
+
+function goNext() {
+  for (const d of DEPTS) {
+    const parts = partsOf(d);
+    const i = parts.findIndex(p => !SAVED[key(d.sheet, p)]);
+    if (i > -1) { DEPT = d; mobilePart = i; closeMetrics(true); drawAll(); focusFirst(); return; }
+  }
+}
+function focusFirst() {
+  const b = document.querySelector('#de-sheet .m-show input:not([disabled]), #de-sheet .m-show select:not([disabled])') ||
+            document.querySelector('#de-sheet input:not([disabled]), #de-sheet select:not([disabled])');
+  if (b && window.innerWidth > 700) b.focus();
+}
+
+// Keyboard: Enter / ↓ = next box down the column, ↑ = up, Ctrl+S = save
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    if (document.getElementById('dr').hidden && !document.getElementById('btn-save').disabled) save();
+    return;
+  }
+  const box = e.target;
+  if (!box.closest || !box.closest('#de-sheet') || !box.id || !box.id.startsWith('c-')) return;
+  if (box.tagName === 'TEXTAREA' && e.key === 'Enter' && !e.shiftKey) { /* Enter moves on; Shift+Enter = new line */ }
+  else if (box.tagName === 'TEXTAREA') return;
+  if (box.tagName === 'SELECT' && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) return;   // let the list work
+  const [, pi, fi] = box.id.split('-').map(Number);
+  let step = 0;
+  if (e.key === 'Enter' || e.key === 'ArrowDown') step = 1;
+  if (e.key === 'ArrowUp') step = -1;
+  if (!step) return;
+  e.preventDefault();
+  for (let k = fi + step; k >= 0 && k < FIELDS.length; k += step) {
+    const n = document.getElementById('c-' + pi + '-' + k);
+    if (n && n.tagName !== 'OUTPUT' && !n.disabled) { n.focus(); if (n.select) n.select(); return; }
+  }
+  if (step === 1) {
+    const nextCol = document.getElementById('c-' + (pi + 1) + '-0');
+    if (nextCol && window.innerWidth > 700) { nextCol.focus(); return; }
+    document.getElementById('btn-save').focus();
+  }
+});
+window.addEventListener('beforeunload', e => {
+  // drafts are kept, so leaving is safe; this only warns while a save is running
+  if (document.getElementById('btn-save').textContent === 'Saving…') { e.preventDefault(); e.returnValue = ''; }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CHANGE LOG
+// ═══════════════════════════════════════════════════════════════════════════
+async function loadHistory() {
+  const list = document.getElementById('de-history');
+  const { data, error } = await NovusDB.entries.history(DEPT.sheet, 15);
+  list.innerHTML = '';
+  if (error || !data || !data.length) { list.appendChild(el('li', 'de-r-muted', error ? 'Could not load the change log.' : 'No changes yet.')); return; }
+  const byKey = {}; allFieldsOf(DEPT).forEach(f => byKey[f.key] = f);
+  data.forEach(h => {
+    const li = el('li');
+    li.appendChild(el('div', 'de-h-top', new Date(h.changed_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) +
+      ' · ' + (h.changed_by || 'someone') + ' · for ' + niceDate(h.entry_date) + (h.part ? ' · ' + h.part : '')));
+    const o = h.old_data || {}, n = h.new_data || {};
+    const ks = [...new Set([...Object.keys(o), ...Object.keys(n)])].filter(k => JSON.stringify(o[k]) !== JSON.stringify(n[k]));
+    const f = k => byKey[k] || { key: k, label: k, type: 'text' };
+    li.appendChild(el('div', null, h.new_data == null ? 'Removed' : ks.slice(0, 6).map(k => f(k).label + ': ' + (k in o ? showTyped(f(k), typedOf(f(k), o[k])) + ' → ' : '') + showTyped(f(k), typedOf(f(k), n[k]))).join(' · ') + (ks.length > 6 ? ' · +' + (ks.length - 6) + ' more' : '')));
+    list.appendChild(li);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TOAST with Undo
+// ═══════════════════════════════════════════════════════════════════════════
+let toastTimer = null;
+function toast(text, undoFn) {
+  const t = document.getElementById('de-toast');
+  document.getElementById('de-toast-text').textContent = text;
+  const u = document.getElementById('de-toast-undo');
+  u.hidden = !undoFn;
+  u.onclick = async () => { t.hidden = true; if (undoFn) await undoFn(); };
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, undoFn ? 10000 : 4500);
+}
+</script>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════════
+// METRIC MANAGER (admins)
+// List view → editor drawer with explicit Save. Error-proofing:
+//   • names must be unique in the department (hidden ones count too)
+//   • the kind of number is locked once numbers exist (or for built-ins)
+//   • lowest < highest, and the goal must sit inside the allowed range
+//   • hiding never deletes saved numbers; every change has Undo
+// ═══════════════════════════════════════════════════════════════════════════
+let editing = null;          // the metric open in the drawer (null = new)
+let drawerDirty = false;
+
 async function loadMetricSettings() {
   try { const r = await NovusDB.metrics.list(); if (!r.error) DEFS = r.data || []; } catch (_) {}
   try { const r = await NovusDB.customWidgets.getAll(window.ACTIVE_PLANT.id); if (!r.error) WIDGETS = r.data || []; } catch (_) {}
 }
+function widgetsFor(f) { return WIDGETS.filter(w => w.sheet === DEPT.sheet && w.field === f.key); }
+function hasData(f) { return Object.keys(LAST).some(k => k.startsWith(DEPT.sheet + '|') && k.endsWith('|' + f.key)) ||
+                             Object.values(SAVED).some(r => r.sheet === DEPT.sheet && r.data && r.data[f.key] != null); }
 
-// Saves a setting row for a metric (keeps whatever was already saved)
-async function saveDef(f, changes) {
-  const old = defFor(dept.sheet, f.key) || {};
-  const def = Object.assign({
-    sheet: dept.sheet, key: f.key, label: f.label || f.key,
+function openMetrics() {
+  document.getElementById('view-entry').hidden = true;
+  document.getElementById('view-metrics').hidden = false;
+  document.getElementById('de-review').hidden = true;
+  document.getElementById('mm-title').textContent = DEPT.icon + ' ' + DEPT.title + ' — metrics';
+  drawMetricList();
+}
+function closeMetrics(quiet) {
+  document.getElementById('view-metrics').hidden = true;
+  document.getElementById('view-entry').hidden = false;
+  document.getElementById('de-review').hidden = false;
+  if (!quiet) drawAll();
+}
+
+// Settings row for a metric (merges with what's saved)
+function defRow(f, changes) {
+  const old = defFor(DEPT.sheet, f.key) || {};
+  const row = Object.assign({
+    sheet: DEPT.sheet, key: f.key, label: f.label || f.key,
     type: f.type === 'auto' ? (f.show === 'pct' ? 'pct' : 'num') : f.type,
     unit: f.unit || '', min_value: f.min ?? null, max_value: f.max ?? null, help: f.help || '',
     target: f.target ?? null, target_dir: f.target_dir || 'gte',
-    builtin: !!f.builtin, active: f.active !== false, sort: old.sort || 0,
+    builtin: !!f.builtin, active: f.active !== false, sort: f.sort || old.sort || 0,
   }, changes);
-  delete def.id; delete def.updated_at; delete def.updated_by;
-  const { error } = await NovusDB.metrics.save(def);
-  if (error) { NovusCore.Toast.error('Not saved: ' + error.message); return false; }
+  delete row.id; delete row.updated_at; delete row.updated_by;
+  return row;
+}
+async function saveDefs(rows) {
+  for (const r of rows) {
+    const { error } = await NovusDB.metrics.save(r);
+    if (error) { toast('Not saved: ' + error.message); return false; }
+  }
   await loadMetricSettings();
   return true;
 }
 
-function openMetrics() {
-  document.getElementById('mm-title').textContent = dept.icon + ' ' + dept.title + ' — metrics';
-  document.getElementById('mm-error').textContent = '';
-  drawMetricRows();
-  document.getElementById('mm').hidden = false;
-}
-function closeMetrics() {
-  document.getElementById('mm').hidden = true;
-  drawAll();            // the form picks up the changes
-}
-
-function drawMetricRows() {
-  const body = document.getElementById('mm-rows');
-  body.innerHTML = '';
-  allFieldsOf(dept).forEach(f => {
-    const tr = el('tr', f.active ? '' : 'mm-off');
-
-    const showTd = el('td'); const show = el('input'); show.type = 'checkbox'; show.checked = f.active;
-    show.title = f.active ? 'Shown on the form' : 'Hidden from the form';
-    show.onchange = async () => { if (await saveDef(f, { active: show.checked })) drawMetricRows(); };
-    showTd.appendChild(show); tr.appendChild(showTd);
-
-    const nameTd = el('td'); const name = el('input', 'mm-name'); name.value = f.label; name.maxLength = 60;
-    name.onchange = async () => { const v = name.value.trim(); if (v && await saveDef(f, { label: v })) NovusCore.Toast.success('Renamed'); };
-    nameTd.appendChild(name);
-    if (f.custom) nameTd.appendChild(el('span', 'mm-tag', 'added'));
-    tr.appendChild(nameTd);
-
-    tr.appendChild(el('td', 'mm-muted', TYPE_NAMES[f.type] + (f.unit ? ' · ' + f.unit : '') + (f.show === 'pct' ? ' (%)' : '')));
-
-    // Target: ≥ / ≤ and a number, in the units people type (97.5 for 97.5%)
-    const tTd = el('td');
-    const numeric = !['yn', 'text'].includes(f.type);
-    if (numeric) {
-      const wrap = el('div', 'mm-target');
-      const dir = el('select'); dir.appendChild(new Option('at least', 'gte')); dir.appendChild(new Option('at most', 'lte'));
-      dir.value = f.target_dir || 'gte';
-      const val = el('input'); val.type = 'number'; val.step = 'any'; val.placeholder = 'no goal';
-      val.value = f.target != null ? f.target : '';
-      const unit = el('span', 'mm-muted', (f.type === 'pct' || f.show === 'pct') ? '%' : (f.type === 'money' ? '$' : (f.unit || '')));
-      const save = async () => {
-        const t = val.value === '' ? null : Number(val.value);
-        if (await saveDef(f, { target: t, target_dir: dir.value })) {
-          await syncWidgetTargets(f, t, dir.value);
-          NovusCore.Toast.success(t == null ? 'Goal removed' : 'Goal saved');
-        }
-      };
-      dir.onchange = save; val.onchange = save;
-      wrap.append(dir, val, unit);
-      tTd.appendChild(wrap);
-    } else tTd.appendChild(el('span', 'mm-muted', '—'));
-    tr.appendChild(tTd);
-
-    // Dashboard widgets that read this metric
-    const wTd = el('td');
-    WIDGETS.filter(w => w.sheet === dept.sheet && w.field === f.key).forEach(w => {
-      const chip = el('span', 'mm-chip', ({ metric: 'Card', line: 'Line', bar: 'Bar', area: 'Area', hbar: 'Bar', doughnut: 'Gauge' }[w.widget_type] || w.widget_type)
-        + (w.part ? ' · ' + (w.part === '*sum' ? 'total' : w.part === '*avg' ? 'average' : w.part) : ''));
-      const x = el('button', 'mm-chip-x', '×'); x.type = 'button'; x.title = 'Remove from dashboard';
-      x.onclick = async () => {
-        if (!confirm('Remove "' + w.label + '" from the dashboard?')) return;
-        const { error } = await NovusDB.customWidgets.remove(w.id);
-        if (error) return NovusCore.Toast.error('Not removed: ' + error.message);
-        await loadMetricSettings(); drawMetricRows();
-      };
-      chip.appendChild(x); wTd.appendChild(chip);
-    });
-    if (numeric) {
-      const add = el('button', 'de-btn de-btn-sm', '+ Add'); add.type = 'button';
-      add.onclick = () => openAddWidget(f);
-      wTd.appendChild(add);
+function drawMetricList() {
+  const t = document.getElementById('mm-list');
+  t.innerHTML = '';
+  const head = el('tr');
+  ['', 'Metric', 'Kind', 'Goal', 'On the dashboard', ''].forEach(h => head.appendChild(el('th', null, h)));
+  const thead = el('thead'); thead.appendChild(head); t.appendChild(thead);
+  const body = el('tbody');
+  const all = allFieldsOf(DEPT);
+  const shown = all.filter(f => f.active), hidden = all.filter(f => !f.active);
+  [...shown, ...hidden].forEach((f, idx) => {
+    const tr = el('tr', f.active ? '' : 'mm-hidden');
+    // order arrows (shown metrics only)
+    const ord = el('td', 'mm-order');
+    if (f.active) {
+      const i = shown.indexOf(f);
+      const up = el('button', 'de-icon-btn sm', '↑'); up.type = 'button'; up.disabled = i === 0; up.title = 'Move up';
+      const dn = el('button', 'de-icon-btn sm', '↓'); dn.type = 'button'; dn.disabled = i === shown.length - 1; dn.title = 'Move down';
+      up.onclick = () => moveMetric(shown, i, -1); dn.onclick = () => moveMetric(shown, i, 1);
+      ord.append(up, dn);
     }
-    tr.appendChild(wTd);
+    tr.appendChild(ord);
+    const name = el('td'); name.appendChild(el('div', 'mm-name', f.label));
+    if (f.help) name.appendChild(el('div', 'mm-sub', f.help));
+    if (f.custom) name.appendChild(el('span', 'mm-tag', 'added'));
+    if (!f.active) name.appendChild(el('span', 'mm-tag grey', 'hidden'));
+    tr.appendChild(name);
+    tr.appendChild(el('td', 'mm-sub', TYPE_INFO[f.type].name + (f.unit ? ' · ' + f.unit : '')));
+    tr.appendChild(el('td', 'mm-sub', goalText(f) || '—'));
+    const ws = widgetsFor(f);
+    tr.appendChild(el('td', 'mm-sub', ws.length ? ws.map(w => widgetName(w)).join(', ') : '—'));
+    const act = el('td', 'mm-actions');
+    const edit = el('button', 'de-btn sm', 'Edit'); edit.type = 'button'; edit.onclick = () => editMetric(f);
+    const vis = el('button', 'de-btn sm', f.active ? 'Hide' : 'Show'); vis.type = 'button';
+    vis.title = f.active ? 'Take it off the form (saved numbers are kept)' : 'Put it back on the form';
+    vis.onclick = async () => {
+      const before = defRow(f, {});
+      if (await saveDefs([defRow(f, { active: !f.active })])) {
+        drawMetricList();
+        toast('"' + f.label + '" ' + (f.active ? 'hidden from the form. Saved numbers are kept.' : 'is back on the form.'), async () => { await saveDefs([before]); drawMetricList(); });
+      }
+    };
+    act.append(edit, vis);
+    tr.appendChild(act);
     body.appendChild(tr);
   });
+  t.appendChild(body);
+}
+function widgetName(w) {
+  const style = { metric: 'Number card', line: 'Line chart', bar: 'Bar chart', area: 'Area chart', hbar: 'Bar chart', doughnut: 'Gauge' }[w.widget_type] || w.widget_type;
+  const part = w.part === '*sum' ? 'plant total' : w.part === '*avg' ? 'plant average' : w.part;
+  return style + (part ? ' (' + part + ')' : '');
+}
+async function moveMetric(shown, i, step) {
+  const a = shown[i], b = shown[i + step];
+  const sa = a.sort, sb = b.sort === sa ? sa + step : b.sort;
+  if (await saveDefs([defRow(a, { sort: sb }), defRow(b, { sort: sa })])) drawMetricList();
 }
 
-// A metric's target also goes onto its dashboard widgets
-// (widgets compare against stored values: 97.5% is stored as 0.975)
-async function syncWidgetTargets(f, t, dir) {
-  const isPct = f.type === 'pct' || f.show === 'pct';
-  const stored = t == null ? null : (isPct ? t / 100 : t);
-  for (const w of WIDGETS.filter(w => w.sheet === dept.sheet && w.field === f.key)) {
-    await NovusDB.customWidgets.update(w.id, { target: stored, target_dir: dir });
-  }
-  await loadMetricSettings();
-}
+// ── Editor drawer ──────────────────────────────────────────────────────────
+function editMetric(f) {
+  editing = f;
+  drawerDirty = false;
+  const isNew = !f;
+  document.getElementById('dr-title').textContent = isNew ? 'Add a metric to ' + DEPT.title : 'Edit "' + f.label + '"';
+  document.getElementById('dr-name').value = isNew ? '' : f.label;
+  document.getElementById('dr-help').value = isNew ? '' : (f.help || '');
+  document.getElementById('dr-unit').value = isNew ? '' : (f.unit || '');
+  document.getElementById('dr-min').value = isNew || f.min == null ? '' : f.min;
+  document.getElementById('dr-max').value = isNew || f.max == null ? '' : f.max;
+  document.getElementById('dr-goal').value = isNew || f.target == null ? '' : f.target;
+  document.querySelectorAll('#dr-goal-dir input').forEach(r => { r.checked = r.value === (isNew || f.target == null ? '' : f.target_dir); });
 
-async function addMetric(evt) {
-  evt.preventDefault();
-  const err = document.getElementById('mm-error'); err.textContent = '';
-  const name = document.getElementById('mm-name').value.trim();
-  const type = document.getElementById('mm-type').value;
-  const min = document.getElementById('mm-min').value, max = document.getElementById('mm-max').value;
-  if (!name) return;
-  if (allFieldsOf(dept).some(f => f.key.trim().toLowerCase() === name.toLowerCase() || String(f.label).trim().toLowerCase() === name.toLowerCase())) {
-    err.textContent = 'This department already has a metric called "' + name + '".'; return;
-  }
-  if (min !== '' && max !== '' && Number(min) > Number(max)) { err.textContent = '"Lowest allowed" is bigger than "Highest allowed".'; return; }
-  const sort = DEFS.filter(d => d.sheet === dept.sheet).reduce((m, d) => Math.max(m, d.sort || 0), 0) + 1;
-  const ok = await saveDef({ key: name, label: name, type, builtin: false, active: true }, {
-    unit: document.getElementById('mm-unit').value.trim(),
-    min_value: min === '' ? (type === 'pct' ? 0 : (['int', 'num'].includes(type) ? 0 : null)) : Number(min),
-    max_value: max === '' ? (type === 'pct' ? 100 : null) : Number(max),
-    sort, builtin: false,
+  // kind: cards; locked for built-ins and once numbers exist
+  const kinds = document.getElementById('dr-kinds'); kinds.innerHTML = '';
+  const locked = !isNew && (f.builtin || hasData(f));
+  ['int', 'num', 'pct', 'money', 'yn', 'text'].forEach((k, i) => {
+    const lab = el('label', 'dr-kind');
+    const r = el('input'); r.type = 'radio'; r.name = 'kind'; r.value = k;
+    r.checked = isNew ? i === 0 : (f.type === k || (f.type === 'auto' && k === (f.show === 'pct' ? 'pct' : 'num')));
+    r.disabled = locked;
+    r.onchange = () => { drawerDirty = true; refreshDrawer(); };
+    lab.append(r, el('b', null, TYPE_INFO[k].name), el('small', null, 'e.g. ' + TYPE_INFO[k].example));
+    kinds.appendChild(lab);
   });
-  if (!ok) return;
-  evt.target.reset();
-  drawMetricRows();
-  NovusCore.Toast.success('"' + name + '" added to ' + dept.title);
-}
+  document.getElementById('dr-kind-lock').textContent = locked
+    ? (f.builtin ? 'Built-in metric: its kind is fixed because the dashboard panels read it.' : 'Numbers are already saved for this metric, so its kind can\'t change. Add a new metric instead.')
+    : '';
+  document.getElementById('dr-min').disabled = !isNew && f.builtin;
+  document.getElementById('dr-max').disabled = !isNew && f.builtin;
+  document.getElementById('dr-unit').disabled = !isNew && f.builtin;
+  if (!isNew && f.type === 'auto') document.getElementById('dr-kind-lock').textContent = 'Worked out from other numbers on the form, so it has no box to type in.';
 
-// ── Add to dashboard ──────────────────────────────────────────────────────
-let awField = null;
-function openAddWidget(f) {
-  f = allFieldsOf(dept).find(x => x.key === f.key) || f;   // latest goal/label
-  awField = f;
-  document.getElementById('aw-title').textContent = 'Add "' + f.label + '" to the dashboard';
-  const partSel = document.getElementById('aw-part'); partSel.innerHTML = '';
-  const parts = partsOf(dept).filter(Boolean);
-  document.getElementById('aw-part-row').hidden = parts.length < 2;
-  if (parts.length > 1) {
-    const isPctLike = f.type === 'pct' || f.show === 'pct';
-    partSel.appendChild(new Option('Plant total (all ' + dept.partLabel.toLowerCase() + 's added up)', '*sum'));
-    partSel.appendChild(new Option('Plant average (all ' + dept.partLabel.toLowerCase() + 's)', '*avg'));
-    parts.forEach(p => partSel.appendChild(new Option(dept.partLabel + ' ' + p, p)));
-    partSel.value = isPctLike ? '*avg' : '*sum';
+  // dashboard section (only for saved metrics with numbers)
+  document.getElementById('dr-dash').hidden = isNew;
+  document.getElementById('dr').hidden = false;
+  refreshDrawer();
+  drawWidgetSection();
+  document.getElementById('dr-name').focus();
+}
+function currentKind() {
+  const r = document.querySelector('#dr-kinds input:checked');
+  return editing && editing.type === 'auto' ? 'auto' : (r ? r.value : 'int');
+}
+// Live checks + the plain-language goal sentence
+function refreshDrawer() {
+  const kind = currentKind();
+  const pctLike = kind === 'pct' || (editing && editing.show === 'pct');
+  const numeric = !['yn', 'text'].includes(kind);
+  document.getElementById('dr-range-row').hidden = !numeric || kind === 'auto';
+  document.getElementById('dr-goal-set').hidden = !numeric;
+  const unit = pctLike ? '%' : kind === 'money' ? '$' : document.getElementById('dr-unit').value.trim();
+  document.getElementById('dr-goal-unit').textContent = unit;
+  const dir = (document.querySelector('#dr-goal-dir input:checked') || {}).value || '';
+  const goalBox = document.getElementById('dr-goal');
+  goalBox.disabled = !dir;
+  const errs = drawerErrors();
+  document.getElementById('dr-name-err').textContent = errs.name || '';
+  document.getElementById('dr-range-err').textContent = errs.range || '';
+  document.getElementById('dr-goal-err').textContent = errs.goal || '';
+  const g = parseTyped(goalBox.value);
+  const v = g == null || isNaN(g) ? '' : (unit === '$' ? '$' + fmtNum(g) : fmtNum(g) + (unit === '%' ? '%' : unit ? ' ' + unit : ''));
+  document.getElementById('dr-goal-sentence').textContent = !dir ? 'No goal: boxes stay neutral.'
+    : !v ? '' : 'Boxes turn green at ' + (dir === 'gte' ? v + ' or more' : v + ' or less') + ', red otherwise. Shown as a dashed line on charts.';
+  const save = document.getElementById('dr-save');
+  save.disabled = Object.keys(errs).length > 0;
+  save.textContent = editing ? 'Save changes' : 'Add metric';
+}
+function drawerErrors() {
+  const e = {};
+  const name = document.getElementById('dr-name').value.trim();
+  const kind = currentKind();
+  if (!name) e.name = 'Give it a name.';
+  else {
+    const clash = allFieldsOf(DEPT).find(f => f !== editing && (f.key.toLowerCase() === name.toLowerCase() || String(f.label).toLowerCase() === name.toLowerCase()) && (!editing || f.key !== editing.key));
+    if (clash) e.name = clash.active ? '"' + clash.label + '" already exists here.' : '"' + clash.label + '" already exists but is hidden — use Show in the list.';
   }
-  const panelSel = document.getElementById('aw-panel'); panelSel.innerHTML = '';
-  PANELS.forEach(([id, label]) => panelSel.appendChild(new Option(label, id)));
-  panelSel.value = PANEL_FOR[dept.sheet];
-  document.getElementById('aw-label').value = f.label;
-  document.getElementById('aw').hidden = false;
+  if (!['yn', 'text', 'auto'].includes(kind)) {
+    const min = parseTyped(document.getElementById('dr-min').value), max = parseTyped(document.getElementById('dr-max').value);
+    if (Number.isNaN(min) || Number.isNaN(max)) e.range = 'Lowest and highest must be numbers.';
+    else if (min != null && max != null && min >= max) e.range = 'Lowest allowed must be smaller than highest allowed.';
+    else if (kind === 'pct' && ((min != null && min < 0) || (max != null && max > 100))) e.range = 'Percents go from 0 to 100.';
+    const dir = (document.querySelector('#dr-goal-dir input:checked') || {}).value || '';
+    const g = parseTyped(document.getElementById('dr-goal').value);
+    if (dir) {
+      const lo = min != null && !isNaN(min) ? min : (editing && editing.min != null ? editing.min : (['int', 'num', 'pct'].includes(kind) ? 0 : null));
+      const hi = max != null && !isNaN(max) ? max : (editing && editing.max != null ? editing.max : (kind === 'pct' ? 100 : null));
+      if (g == null) e.goal = 'Type the goal number, or pick "No goal".';
+      else if (isNaN(g)) e.goal = 'The goal must be a number.';
+      else if ((lo != null && g < lo) || (hi != null && g > hi)) e.goal = 'The goal must be inside the allowed range' + (lo != null || hi != null ? ' (' + (lo ?? '…') + ' to ' + (hi ?? '…') + ').' : '.');
+      else if (kind === 'pct' && g > 0 && g <= 1) e.goal = 'Type percents as you\'d say them: 95 for 95%.';
+    }
+  }
+  return e;
 }
-function closeAddWidget() { document.getElementById('aw').hidden = true; }
+['dr-name', 'dr-help', 'dr-unit', 'dr-min', 'dr-max', 'dr-goal'].forEach(id =>
+  document.getElementById(id).addEventListener('input', () => { drawerDirty = true; refreshDrawer(); }));
+document.querySelectorAll('#dr-goal-dir input').forEach(r => r.addEventListener('change', () => { drawerDirty = true; refreshDrawer(); }));
 
-async function saveWidget(evt) {
+function closeEditor(force) {
+  if (!force && drawerDirty && !confirm('Close without saving your changes to this metric?')) return;
+  document.getElementById('dr').hidden = true;
+  editing = null;
+}
+
+async function saveMetric(evt) {
   evt.preventDefault();
-  const f = awField;
-  const isPct = f.type === 'pct' || f.show === 'pct';
-  const type = document.getElementById('aw-type').value;
-  const user = NovusCore.getUser() || {};
-  const widget = {
-    id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now())),
-    plant_id: window.ACTIVE_PLANT.id,
-    panel_id: document.getElementById('aw-panel').value,
-    sheet: dept.sheet, field: f.key, widget_type: type,
-    agg: type === 'metric' ? 'latest' : null,
-    range_days: Number(document.getElementById('aw-days').value),
-    target: f.target == null ? null : (isPct ? f.target / 100 : f.target),
-    target_dir: f.target_dir || 'gte',
-    full_width: false,
-    label: document.getElementById('aw-label').value.trim() || f.label,
-    part: document.getElementById('aw-part-row').hidden ? '' : document.getElementById('aw-part').value,
-    fmt: isPct ? 'pct' : (f.type === 'money' ? 'money' : ''),
-    created_by: user.username || '',
+  if (Object.keys(drawerErrors()).length) { refreshDrawer(); return; }
+  const kind = currentKind();
+  const name = document.getElementById('dr-name').value.trim();
+  const dir = (document.querySelector('#dr-goal-dir input:checked') || {}).value || '';
+  const g = parseTyped(document.getElementById('dr-goal').value);
+  const min = parseTyped(document.getElementById('dr-min').value), max = parseTyped(document.getElementById('dr-max').value);
+  const changes = {
+    label: name, help: document.getElementById('dr-help').value.trim(),
+    target: dir && g != null ? g : null, target_dir: dir || 'gte',
   };
-  const { error } = await NovusDB.customWidgets.add(widget);
-  if (error) { NovusCore.Toast.error('Not added: ' + error.message); return; }
-  closeAddWidget();
-  await loadMetricSettings();
-  drawMetricRows();
-  NovusCore.Toast.success('Added to the dashboard (' + PANELS.find(p => p[0] === widget.panel_id)[1] + ' panel)');
+  let row, before = null;
+  if (editing) {
+    before = defRow(editing, {});
+    if (!editing.builtin) Object.assign(changes, { type: kind, unit: document.getElementById('dr-unit').value.trim(), min_value: min, max_value: max });
+    row = defRow(editing, changes);
+  } else {
+    const sort = allFieldsOf(DEPT).reduce((m, f) => Math.max(m, f.sort || 0), 0) + 10;
+    row = defRow({ key: name, label: name, type: kind, builtin: false, active: true }, Object.assign(changes, {
+      type: kind, unit: document.getElementById('dr-unit').value.trim(),
+      min_value: min != null ? min : (['int', 'num', 'pct'].includes(kind) ? 0 : null),
+      max_value: max != null ? max : (kind === 'pct' ? 100 : null), sort, builtin: false,
+    }));
+  }
+  const btn = document.getElementById('dr-save'); btn.disabled = true; btn.textContent = 'Saving…';
+  if (!(await saveDefs([row]))) { refreshDrawer(); return; }
+  // goal changes flow to this metric's dashboard cards (stored units: 95% → 0.95)
+  if (editing) {
+    const pct = kind === 'pct' || editing.show === 'pct';
+    for (const w of widgetsFor(editing)) await NovusDB.customWidgets.update(w.id, { target: row.target == null ? null : (pct ? row.target / 100 : row.target), target_dir: row.target_dir, label: w.label === editing.label ? name : w.label });
+    await loadMetricSettings();
+  }
+  const wasNew = !editing;
+  drawerDirty = false;
+  closeEditor(true);
+  drawMetricList();
+  toast(wasNew ? '"' + name + '" added. It\'s on the form now.' : '"' + name + '" saved.', before ? async () => { await saveDefs([before]); drawMetricList(); } : async () => { await saveDefs([Object.assign(row, { active: false })]); drawMetricList(); });
+}
+
+// ── Dashboard cards & charts for the metric being edited ───────────────────
+function drawWidgetSection() {
+  const f = editing;
+  if (!f) return;
+  const numeric = !['yn', 'text'].includes(f.type);
+  const box = document.getElementById('dr-widgets'); box.innerHTML = '';
+  const ws = widgetsFor(f);
+  if (!ws.length) box.appendChild(el('p', 'dr-note', 'Not on the dashboard yet.'));
+  ws.forEach(w => {
+    const row = el('div', 'dr-widget');
+    row.appendChild(el('span', null, widgetName(w) + ' · ' + (PANELS.find(p => p[0] === w.panel_id) || [, w.panel_id])[1] + ' panel'));
+    const x = el('button', 'de-btn sm', 'Remove'); x.type = 'button';
+    x.onclick = async () => {
+      const copy = Object.assign({}, w);
+      const { error } = await NovusDB.customWidgets.remove(w.id);
+      if (error) return toast('Not removed: ' + error.message);
+      await loadMetricSettings(); drawWidgetSection(); drawMetricList();
+      toast(widgetName(w) + ' removed from the dashboard.', async () => { await NovusDB.customWidgets.add(copy); await loadMetricSettings(); drawWidgetSection(); drawMetricList(); });
+    };
+    row.appendChild(x);
+    box.appendChild(row);
+  });
+  document.getElementById('dr-add-widget').hidden = !numeric;
+  document.getElementById('dr-dash-note').textContent = numeric ? '' : 'Yes/No and notes can\'t be drawn as a card or chart.';
+  if (!numeric) return;
+  const styles = document.getElementById('dr-styles'); styles.innerHTML = '';
+  [['metric', 'Number card', '123'], ['line', 'Line chart', '⟋'], ['bar', 'Bar chart', '▮▮'], ['area', 'Area chart', '◢']].forEach(([v, t, icon], i) => {
+    const lab = el('label', 'dr-style');
+    const r = el('input'); r.type = 'radio'; r.name = 'wstyle'; r.value = v; r.checked = i === 0;
+    lab.append(r, el('span', 'dr-style-icon', icon), el('span', null, t));
+    styles.appendChild(lab);
+  });
+  const parts = partsOf(DEPT).filter(Boolean);
+  document.getElementById('dr-part-row').hidden = parts.length < 2;
+  const ps = document.getElementById('dr-part'); ps.innerHTML = '';
+  if (parts.length > 1) {
+    const pctLike = f.type === 'pct' || f.show === 'pct';
+    ps.appendChild(new Option('Plant total (all ' + DEPT.partLabel.toLowerCase() + 's added up)', '*sum'));
+    ps.appendChild(new Option('Plant average (all ' + DEPT.partLabel.toLowerCase() + 's)', '*avg'));
+    parts.forEach(p => ps.appendChild(new Option(DEPT.partLabel + ' ' + p, p)));
+    ps.value = pctLike ? '*avg' : '*sum';
+  }
+  const pn = document.getElementById('dr-panel'); pn.innerHTML = '';
+  PANELS.forEach(([id, label]) => pn.appendChild(new Option(label, id)));
+  pn.value = PANEL_FOR[DEPT.sheet];
+}
+
+async function addWidget() {
+  const f = allFieldsOf(DEPT).find(x => x.key === editing.key) || editing;   // latest goal
+  const pct = f.type === 'pct' || f.show === 'pct';
+  const style = (document.querySelector('#dr-styles input:checked') || {}).value || 'metric';
+  const part = document.getElementById('dr-part-row').hidden ? '' : document.getElementById('dr-part').value;
+  if (widgetsFor(f).some(w => w.widget_type === style && (w.part || '') === part)) { toast('That card is already on the dashboard.'); return; }
+  const user = NovusCore.getUser() || {};
+  const w = {
+    id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+    plant_id: window.ACTIVE_PLANT.id, panel_id: document.getElementById('dr-panel').value,
+    sheet: DEPT.sheet, field: f.key, widget_type: style, agg: style === 'metric' ? 'latest' : null,
+    range_days: Number(document.getElementById('dr-days').value),
+    target: f.target == null ? null : (pct ? f.target / 100 : f.target), target_dir: f.target_dir || 'gte',
+    full_width: false, label: f.label + (part && part[0] !== '*' ? ' — ' + part : part === '*avg' ? ' (avg)' : ''),
+    part, fmt: pct ? 'pct' : (f.type === 'money' ? 'money' : ''), created_by: user.username || '',
+  };
+  const { error } = await NovusDB.customWidgets.add(w);
+  if (error) return toast('Not added: ' + error.message);
+  await loadMetricSettings(); drawWidgetSection(); drawMetricList();
+  toast(widgetName(w) + ' added to the ' + PANELS.find(p => p[0] === w.panel_id)[1] + ' panel.', async () => { await NovusDB.customWidgets.remove(w.id); await loadMetricSettings(); drawWidgetSection(); drawMetricList(); });
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1125,26 +1586,16 @@ async function saveWidget(evt) {
   applyPlantBranding(plant);
   canEdit = NovusCore.isAdmin();
   document.getElementById('de-readonly').hidden = canEdit;
-
   const want = new URLSearchParams(location.search).get('dept');
-  dept = DEPTS.find(d => d.sheet === want) || DEPTS[0];
-  part = partsOf(dept)[0];
-
-  const dateBox = document.getElementById('de-date');
-  dateBox.value = dateBox.dataset.current = todayStr();
-  dateBox.max = todayStr();
-  dateBox.addEventListener('change', () => setDate(dateBox.value));
-
+  DEPT = DEPTS.find(d => d.sheet === want) || DEPTS[0];
+  document.getElementById('de-date').addEventListener('change', e => { if (e.target.value) setDate(e.target.value); });
   await loadMetricSettings();
-  document.getElementById('btn-metrics').hidden = !canEdit;
-  await loadDay();
-  loadHistory();
-
-  // Excel/Power Automate values, only for the "Last: …" hints
-  fetch(plant.dataUrl + '?v=' + Date.now(), { cache: 'no-cache' })
-    .then(r => r.ok ? r.json() : null)
-    .then(j => { excelRows = j; drawHints(); })
-    .catch(() => {});
+  try {
+    const r = await fetch(plant.dataUrl + '?v=' + Date.now(), { cache: 'no-cache' });
+    if (r.ok) excelRows = await r.json();
+  } catch (_) {}
+  await setDate(todayStr());
+  focusFirst();
 })();
 </script>
 </body>

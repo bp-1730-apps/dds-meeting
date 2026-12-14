@@ -23,8 +23,8 @@
  */
 
 // ▼▼ PASTE YOUR NEW PROJECT'S TWO VALUES HERE (Supabase > Connect, or Settings > API Keys) ▼▼
-const SUPABASE_URL      = 'https://ywvjshdoqnhxlxgrkhxe.supabase.co';  // Project URL
-const SUPABASE_ANON_KEY = 'sb_publishable_uX0yHMQmoAPonIiIygPNWw_lmz0ab-M';              // Publishable key (never the Secret key)
+const SUPABASE_URL      = 'https://YOUR-PROJECT-ID.supabase.co';  // Project URL
+const SUPABASE_ANON_KEY = 'sb_publishable_YOUR-KEY';              // Publishable key (never the Secret key)
 // ▲▲ ─────────────────────────────────────────────────────────────────────────────── ▲▲
 
 if (SUPABASE_URL.includes('YOUR-PROJECT-ID') || SUPABASE_ANON_KEY.includes('YOUR-KEY')) {
@@ -630,3 +630,7 @@ window.NovusDB.metrics = {
     _sb.from('metric_defs').upsert({ ...def, id: def.sheet + '|' + def.key, updated_at: new Date().toISOString() },
                                    { onConflict: 'id' }),
 };
+
+// Remove one saved day for a department/line (used by Undo on the Data Entry page)
+window.NovusDB.entries.remove = (date, sheet, part) =>
+  _sb.from('daily_entries').delete().eq('id', date + '|' + sheet + '|' + (part || ''));

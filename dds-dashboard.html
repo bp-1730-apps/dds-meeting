@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500&family=Permanent+Marker&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="novus-styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="supabase-config.js"></script>
   <script src="novus-core.js"></script>
   <script src="novus-settings.js"></script>
@@ -1145,6 +1145,56 @@ function upsertRow(rows, matchFields, newValues) {
   }
 }
 
+// Data Entry page → _dashData. Each entry is one day for one department
+// (and one line or site). Its fields overwrite the matching Excel row(s);
+// if Excel has no row for that day yet, a new row is added.
+async function mergeAppEntries() {
+  if (!window.NovusDB || !NovusDB.entries) return;
+  const from = new Date();
+  from.setDate(from.getDate() - 120);   // the charts show at most the last 30–90 days
+  const fromStr = from.getFullYear() + '-' + p2(from.getMonth() + 1) + '-' + p2(from.getDate());
+  const { data, error } = await NovusDB.entries.since(fromStr);
+  if (error) throw error;
+
+  const PART_COLUMN = { 'Production': 'Line', 'Warehouse': 'City', 'Inventory Control': 'City' };
+  (data || []).forEach(entry => {
+    const [y, m, d] = entry.entry_date.split('-').map(Number);
+    const serial = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000);
+    const col = PART_COLUMN[entry.sheet];
+    const rows = _dashData[entry.sheet] = _dashData[entry.sheet] || [];
+    const matches = rows.filter(r =>
+      Math.floor(Number(r.Date)) === serial &&
+      (!col || String(r[col] || '').trim().toLowerCase() === String(entry.part).toLowerCase()));
+    if (matches.length) {
+      matches.forEach(r => Object.assign(r, entry.data));
+    } else {
+      const row = { Date: String(serial), ...entry.data };
+      if (col) row[col] = entry.part;
+      rows.push(row);
+    }
+  });
+}
+
+// L2L numbers from Supabase (table l2l_data, written by the GitHub Action),
+// reshaped into the { Production: [...], Maintenance: [...] } form that
+// mergeL2LData() below expects. Dates become Excel serial numbers to match.
+async function loadL2L() {
+  const out = { Production: [], Maintenance: [] };
+  if (!window.NovusDB || !NovusDB.l2l) return out;
+  const from = new Date();
+  from.setDate(from.getDate() - 120);
+  const fromStr = from.getFullYear() + '-' + p2(from.getMonth() + 1) + '-' + p2(from.getDate());
+  const { data, error } = await NovusDB.l2l.since(fromStr);
+  if (error) throw error;
+  (data || []).forEach(r => {
+    const [y, m, d] = r.entry_date.split('-').map(Number);
+    const serial = String(Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86400000));
+    if (r.line) out.Production.push({ Date: serial, Line: r.line, OEE: r.oee, Downtime: r.downtime });
+    else out.Maintenance.push({ Date: serial, 'Code Red': r.code_red, 'Code Yellow': r.code_yellow });
+  });
+  return out;
+}
+
 function mergeL2LData(l2lJson) {
   const prodRows = _dashData['Production'] = _dashData['Production'] || [];
   (l2lJson['Production'] || []).forEach(r => {
@@ -1170,12 +1220,16 @@ async function fetchFromSharePoint(){
     // every load a distinct URL, so there's nothing cached to serve.
     if(!window.ACTIVE_PLANT) await resolveActivePlant();
     const plant = window.ACTIVE_PLANT;
-    const res = await fetch(
-      plant.dataUrl + '?v=' + Date.now(),
-      { cache: 'no-cache' }
-    );
-    if(!res.ok) throw new Error(plant.shortLabel + ': dashboard data not found (' + res.status + '). Run your Power Automate flow first.');
-    const json = await res.json();
+    // Excel / Power Automate numbers (optional). Once every department enters
+    // its numbers on the Data Entry page, this file can be deleted from the
+    // site and the dashboard runs on Supabase alone.
+    let json = { synced_at: null };
+    if (plant.dataUrl) {
+      try {
+        const res = await fetch(plant.dataUrl + '?v=' + Date.now(), { cache: 'no-cache' });
+        if (res.ok) json = await res.json();
+      } catch (_) { /* no Excel file: fine */ }
+    }
     _dashData = {};
     Object.keys(json).forEach(k => {
       if(k !== 'synced_at') _dashData[k] = json[k];
@@ -1196,23 +1250,22 @@ async function fetchFromSharePoint(){
       delete row['Code Red']; delete row['Code Yellow'];
     });
 
+    // Numbers typed into the Data Entry page win over the Excel/Power
+    // Automate numbers for the same day (and line or site).
+    try {
+      await mergeAppEntries();
+    } catch (e) {
+      console.warn('App data entries not loaded (non-fatal):', e);
+    }
+
     // Layer in L2L's own numbers (OEE/Downtime/Code Red/Code Yellow) from
     // a SEPARATE file that only the L2L sync script writes. This runs
     // after Power Automate's data loads, so L2L's numbers always win for
     // just those fields, no matter what Power Automate last wrote there.
     try {
-      if (plant.l2lDataUrl) {
-        const l2lRes = await fetch(
-          plant.l2lDataUrl + '?v=' + Date.now(),
-          { cache: 'no-cache' }
-        );
-        if (l2lRes.ok) {
-          const l2lJson = await l2lRes.json();
-          mergeL2LData(l2lJson);
-        }
-      }
+      mergeL2LData(await loadL2L());
     } catch (e) {
-      console.warn('l2l-data.json not loaded (non-fatal):', e);
+      console.warn('L2L data not loaded (non-fatal):', e);
     }
 
     // Admin-added custom metric cards / charts for this plant (see
@@ -1233,7 +1286,7 @@ async function fetchFromSharePoint(){
       ? new Date(json.synced_at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
       : 'unknown';
     document.getElementById('sp-time').textContent = 'Loaded ' + new Date().toLocaleTimeString();
-    setSpBar('✓ Dashboard loaded · Data synced by Power Automate: ' + syncedAt, 'success', false);
+    setSpBar('✓ Dashboard loaded' + (json.synced_at ? ' · Excel data synced ' + syncedAt : ' · from Data Entry and L2L'), 'success', false);
     NovusCore.Toast.success('Dashboard updated ✓');
     hlLoad(); // refresh highlights too
   } catch(err) {
@@ -1330,7 +1383,7 @@ function hlBuildGrid() {
     const ts  = d.updated_at
       ? new Date(d.updated_at).toLocaleDateString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })
       : '';
-    const by  = d.updated_by ? ` · ${d.updated_by}` : '';
+    const by  = d.updated_by ? ` · ${esc(d.updated_by)}` : '';
     const isRevealed = _hlRevealed.has(dept);
     return `
       <div class="hl-card${isRevealed ? ' revealed' : ''}"
@@ -1341,7 +1394,7 @@ function hlBuildGrid() {
         <div class="hl-dept-label">${dept}</div>
         <input class="hl-name"
                id="hl-name-${key}"
-               value="${(d.employee||'').replace(/"/g,'&quot;')}"
+               value="${esc(d.employee||'')}"
                placeholder="No highlight yet…"
                oninput="hlScheduleSave('${dept}')"
                onclick="event.stopPropagation()"
@@ -1564,18 +1617,18 @@ function renderCustomWidgets(){
     const pillHtml = cwTargetPillHtml(w);
     if(w.widget_type==='metric'){
       const val = cwCompute(w);
-      box.innerHTML = `${removeBtn}<div class="custom-widget-label">${w.label}</div><div class="custom-widget-value">${val==null?'—':val}</div><div class="custom-widget-sub">${w.sheet} · ${w.field}</div>${pillHtml}`;
+      box.innerHTML = `${removeBtn}<div class="custom-widget-label">${esc(w.label)}</div><div class="custom-widget-value">${val==null?'—':val}</div><div class="custom-widget-sub">${w.sheet} · ${w.field}</div>${pillHtml}`;
       zone.appendChild(box);
     } else if(w.widget_type==='doughnut'){
       const canvasId = 'cw-chart-' + w.id;
-      box.innerHTML = `${removeBtn}<div class="custom-widget-label">${w.label}</div><div class="chart-wrap" style="height:135px;"><canvas id="${canvasId}"></canvas></div>${pillHtml}`;
+      box.innerHTML = `${removeBtn}<div class="custom-widget-label">${esc(w.label)}</div><div class="chart-wrap" style="height:135px;"><canvas id="${canvasId}"></canvas></div>${pillHtml}`;
       zone.appendChild(box);
       const val = cwCompute({...w, agg:'latest'});
       mkDoughnut(canvasId, val==null?0:val, w.label);
     } else {
       // line / area / bar / hbar -- all driven off the same date-ranged history
       const canvasId = 'cw-chart-' + w.id;
-      box.innerHTML = `${removeBtn}<div class="custom-widget-label">${w.label}</div><div class="chart-wrap" style="height:135px;"><canvas id="${canvasId}"></canvas></div>${pillHtml}`;
+      box.innerHTML = `${removeBtn}<div class="custom-widget-label">${esc(w.label)}</div><div class="chart-wrap" style="height:135px;"><canvas id="${canvasId}"></canvas></div>${pillHtml}`;
       zone.appendChild(box);
       // Rows are already narrowed to the widget's range, so a high maxPts
       // here just means "don't truncate the (already short) list further".
@@ -1669,8 +1722,8 @@ function cwRenderList(){
     const widthLabel = w.full_width ? ' · Full Width' : '';
     return `<div class="cw-list-item">
       <div>
-        <div class="cw-list-item-label">${w.label}</div>
-        <div class="cw-list-item-meta">${panel?panel.label:w.panel_id} · ${w.sheet} · ${w.field} · ${typeLabel}${rangeLabel}${targetLabel}${widthLabel}</div>
+        <div class="cw-list-item-label">${esc(w.label)}</div>
+        <div class="cw-list-item-meta">${esc(panel?panel.label:w.panel_id)} · ${esc(w.sheet)} · ${esc(w.field)} · ${esc(typeLabel)}${esc(rangeLabel)}${esc(targetLabel)}${widthLabel}</div>
       </div>
       <button class="cw-list-remove" onclick="cwRemoveWidget('${w.id}')">Remove</button>
     </div>`;

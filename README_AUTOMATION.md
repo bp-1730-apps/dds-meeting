@@ -10,16 +10,16 @@ when a new row lands.
 
 ## One-time setup
 1. **Create the table.** Supabase > SQL Editor > paste `supabase_full_setup.sql` > Run. The anon key (used by the app) can
-   read only. Writes need the service_role key.
+   read only. Writes need the Secret key.
 2. **Deploy the app files** from the update zip: `weekly-kpis.html`, `kpi-boards.html`, and the updated `supabase-config.js`
    (it adds `NovusDB.kpiData`).
-3. **Get the service_role key:** Supabase > Settings > API > `service_role`. Treat it like a password. Never put it in
+3. **Get the Secret key:** Supabase > Settings > API Keys > Secret key (`sb_secret_...`). Treat it like a password. Never put it in
    the repo or in any page.
 4. **Test by hand** (PowerShell or Terminal):
 
        pip install pandas openpyxl
        set SUPABASE_URL=https://YOUR-PROJECT-ID.supabase.co
-       set SUPABASE_SERVICE_KEY=<service_role key>
+       set SUPABASE_SERVICE_KEY=<Secret key, sb_secret_...>
        python upload_kpi_to_supabase.py "C:\path\to\weekly_KPIs.xlsx" --plant 1730
 
    Open Weekly KPIs. The Settings panel shows "Supabase · updated ...".

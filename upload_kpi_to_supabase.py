@@ -4,7 +4,7 @@ Convert weekly_KPIs.xlsx and upload the result to Supabase (table weekly_kpi_dat
 
   pip install pandas openpyxl
   set SUPABASE_URL=https://xxxx.supabase.co
-  set SUPABASE_SERVICE_KEY=<service_role key>      (never commit this, never put it in the web app)
+  set SUPABASE_SERVICE_KEY=<Secret key, sb_secret_...>   (never commit this, never put it in the web app)
 
   python upload_kpi_to_supabase.py "C:\\Users\\you\\OneDrive - ...\\weekly_KPIs.xlsx" --plant 1730
   python upload_kpi_to_supabase.py --json kpi-data.json --plant 1730      # upload an existing JSON instead
@@ -20,7 +20,11 @@ HERE = Path(__file__).resolve().parent
 
 
 def request(method, url, key, body=None, extra=None):
-    h = {'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'}
+    h = {'apikey': key, 'Content-Type': 'application/json'}
+    if not key.startswith('sb_'):
+        # an older service_role key (starts with "eyJ") also needs this header;
+        # new secret keys (sb_secret_...) must go in 'apikey' only
+        h['Authorization'] = 'Bearer ' + key
     h.update(extra or {})
     req = urllib.request.Request(url, data=body, method=method, headers=h)
     try:

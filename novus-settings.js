@@ -31,6 +31,7 @@ window.NovusSettings = (function () {
     navTabs: [
       { href: 'dds-announcements.html',    label: 'Announcements',  visible: true  },
       { href: 'dds-dashboard.html',        label: 'Dashboard',      visible: true  },
+      { href: 'data-entry.html',           label: 'Data Entry',     visible: true  },
       { href: 'weekly-kpis.html',          label: 'Weekly KPIs',    visible: true  },
       { href: 'play-call.html',            label: 'Play Call',      visible: true  },
       { href: 'needs-action.html',         label: 'Needs Action',   visible: false },

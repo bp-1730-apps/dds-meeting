@@ -38,7 +38,7 @@ changes the tracker's layout (rows above the header, columns A to C), this is th
    Documents, File = General/3.Weekly OGSM/SFRESH - OGSM 2026 Tracker.xlsx, Script = `ExportWeeklyKpis`.
 3. **HTTP** (Premium connector):
    - Method `POST`, URI `https://YOUR-PROJECT-ID.supabase.co/rest/v1/weekly_kpi_data?on_conflict=plant_id`
-   - Headers: `apikey` = service_role key; `Authorization` = `Bearer ` + that key; `Content-Type` = `application/json`;
+   - Headers: `apikey` = your Secret key (`sb_secret_...`, send it only in this header); `Content-Type` = `application/json`;
      `Prefer` = `resolution=merge-duplicates,return=minimal`
    - Body:
 
@@ -56,7 +56,7 @@ changes the tracker's layout (rows above the header, columns A to C), this is th
 4. **Test > Manually.** Supabase > Table Editor > weekly_kpi_data should show the row. Open Weekly KPIs; the source line
    reads "Supabase · updated ...".
 
-Keep the service_role key only inside the flow (secure input). It can write to everything.
+Keep the Secret key only inside the flow (secure input). It can write to everything.
 
 ## What still needs a human
 - Someone still updates the tracker each week; the flow only picks up what is saved there.

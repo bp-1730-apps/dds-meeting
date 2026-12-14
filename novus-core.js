@@ -15,6 +15,21 @@
  *   NovusCore.WorkbookCache.save(f)  — save uploaded file to sessionStorage
  */
 
+// ── Safe text helpers (used by every page) ─────────────────────────────────
+// esc(x): turns typed text into harmless text before it goes into HTML, so
+// "<script>" shows as the characters < s c r i p t >, never runs as code.
+// safeId(x): keeps only letters, digits, _ and - (for ids inside onclick="…").
+// safeUrl(x): allows only http(s) links and pasted images; anything else → ''.
+window.esc = function (x) {
+  return String(x == null ? '' : x).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+};
+window.safeId = function (x) { return String(x == null ? '' : x).replace(/[^\w-]/g, ''); };
+window.safeUrl = function (x) {
+  const s = String(x == null ? '' : x).trim();
+  return /^(https?:\/\/|data:image\/(png|jpe?g|gif|webp);base64,)/i.test(s) ? s : '';
+};
+
 window.NovusCore = (() => {
 
   // ── Auth ──────────────────────────────────────────────────────────────────
@@ -25,14 +40,20 @@ window.NovusCore = (() => {
    * If no valid session exists, redirects immediately to index.html.
    */
   function requireAuth() {
-    try {
-      const raw  = sessionStorage.getItem('novus1730_user');
-      const user = raw ? JSON.parse(raw) : null;
-      if (!user || user.plant !== '1730') {
-        window.location.replace('index.html');
-      }
-    } catch (_) {
-      window.location.replace('index.html');
+    // 1. Quick check of the copy kept by the login page (instant, no flash)
+    let user = null;
+    try { user = JSON.parse(sessionStorage.getItem('novus1730_user')); } catch (_) {}
+    if (!user || user.plant !== '1730') { window.location.replace('index.html'); return; }
+
+    // 2. Real check with Supabase: is there still a valid sign-in? Also picks
+    //    up a role change an admin made since this person logged in.
+    if (window.NovusAuth) {
+      NovusAuth.session().then(session => {
+        if (!session) { logout(); return; }
+        NovusAuth.cacheProfile(session.user).then(r => {
+          if (r && r.user && r.user.role !== user.role) location.reload();
+        });
+      }).catch(() => {});
     }
   }
 
@@ -64,7 +85,8 @@ window.NovusCore = (() => {
    * logout()
    * Clears all session data then redirects to the login page.
    */
-  function logout() {
+  async function logout() {
+    try { if (window.NovusAuth) await NovusAuth.signOut(); } catch(_) {}
     try { sessionStorage.clear(); } catch(_) {}
     try { localStorage.removeItem('novus_playcall_cache'); } catch(_) {}
     window.location.href = 'index.html';
@@ -351,12 +373,12 @@ window.NovusCore = (() => {
       const colonIdx = r.text.indexOf(':');
       const name = colonIdx > -1 ? r.text.slice(0, colonIdx).trim() : r.text;
       const desc = colonIdx > -1 ? r.text.slice(colonIdx + 1).trim() : '';
-      return `<div class="roe-card" style="animation-delay:${i * 0.06}s" data-id="${r.id}" onclick="NovusCore._bounceCard(this)">
-        ${canEdit ? `<button class="roe-delete" onclick="NovusCore._roeDelete('${r.id}')" title="Delete rule">
+      return `<div class="roe-card" style="animation-delay:${i * 0.06}s" data-id="${safeId(r.id)}" onclick="NovusCore._bounceCard(this)">
+        ${canEdit ? `<button class="roe-delete" onclick="NovusCore._roeDelete('${safeId(r.id)}')" title="Delete rule">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
         </button>` : ''}
-        <span class="roe-card-name">${name}</span>
-        <div class="roe-card-body" ${canEdit ? `contenteditable="true" onblur="NovusCore._roeEdit('${r.id}',this.innerText)"` : ''}>${desc}</div>
+        <span class="roe-card-name">${esc(name)}</span>
+        <div class="roe-card-body" ${canEdit ? `contenteditable="true" onblur="NovusCore._roeEdit('${safeId(r.id)}',this.innerText)"` : ''}>${esc(desc)}</div>
       </div>`;
     }).join('') || '<p style="color:rgba(255,255,255,.4);text-align:center;padding:20px;">No rules found.</p>';
   }
@@ -486,22 +508,22 @@ window.NovusCore = (() => {
     }
     list.innerHTML = display.map((a, i) => {
       const done = !!(a.completedDate);
-      return `<div class="na-card${done ? ' na-card-done' : ''}" data-id="${a.id}" style="animation-delay:${i * 0.04}s">
+      return `<div class="na-card${done ? ' na-card-done' : ''}" data-id="${safeId(a.id)}" style="animation-delay:${i * 0.04}s">
         <input type="checkbox" class="na-check" ${done ? 'checked' : ''} ${!canEdit ? 'disabled' : ''}
-          onchange="NovusCore._naToggle('${a.id}',this.checked)" title="${done ? 'Mark open' : 'Mark done'}">
+          onchange="NovusCore._naToggle('${safeId(a.id)}',this.checked)" title="${done ? 'Mark open' : 'Mark done'}">
         <div class="na-card-body">
           <div class="na-desc${done ? ' na-strike' : ''}"
-            ${canEdit ? `contenteditable="true" onblur="NovusCore._naEditField('${a.id}','description',this.innerText)"` : ''}
-            title="${canEdit ? 'Click to edit description' : ''}">${a.description}</div>
+            ${canEdit ? `contenteditable="true" onblur="NovusCore._naEditField('${safeId(a.id)}','description',this.innerText)"` : ''}
+            title="${canEdit ? 'Click to edit description' : ''}">${esc(a.description)}</div>
           <div class="na-meta">
-            <span class="na-date-tag">${a.date}</span>
+            <span class="na-date-tag">${esc(a.date)}</span>
             <span class="na-owner${done ? ' na-strike' : ''}"
-              ${canEdit ? `contenteditable="true" onblur="NovusCore._naEditField('${a.id}','owner',this.innerText)"` : ''}
-              title="${canEdit ? 'Click to edit owner' : ''}">${a.owner}</span>
-            ${done ? `<span class="na-done-tag">✓ ${a.completedDate}</span>` : '<span class="na-open-tag">Open</span>'}
+              ${canEdit ? `contenteditable="true" onblur="NovusCore._naEditField('${safeId(a.id)}','owner',this.innerText)"` : ''}
+              title="${canEdit ? 'Click to edit owner' : ''}">${esc(a.owner)}</span>
+            ${done ? `<span class="na-done-tag">✓ ${esc(a.completedDate)}</span>` : '<span class="na-open-tag">Open</span>'}
           </div>
         </div>
-        ${canEdit ? `<button class="na-delete" onclick="NovusCore._naDelete('${a.id}')" title="Delete">
+        ${canEdit ? `<button class="na-delete" onclick="NovusCore._naDelete('${safeId(a.id)}')" title="Delete">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
         </button>` : ''}
       </div>`;

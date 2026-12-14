@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500&family=Permanent+Marker&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="novus-styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="supabase-config.js"></script>
   <script src="novus-core.js"></script>
   <script src="novus-settings.js"></script>
@@ -107,6 +107,11 @@
       background: var(--surface); border: 1px solid var(--border-2); border-radius: 14px; padding: 10px 12px 10px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.2);
       max-width: calc(100% - 24px); font-size: .85rem; font-weight: 700; color: var(--text-1); }
     .st-error { color: var(--red); font-weight: 600; max-width: 420px; }
+    .st-users-wrap { overflow-x: auto; }
+    .st-users { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    .st-users th { text-align: left; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); padding: 8px; border-bottom: 1px solid var(--border-2); }
+    .st-users td { padding: 6px 8px; border-bottom: 1px solid var(--border); color: var(--text-1); }
+    .st-users input, .st-users select { font: inherit; font-size: .88rem; padding: 6px 8px; border: 1px solid var(--border-2); border-radius: 7px; background: var(--surface-2); color: var(--text-1); width: 100%; min-height: 36px; }
     .st-denied { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; max-width: 520px; }
     .st-denied h2 { margin: 0 0 8px; color: var(--text-1); }
     .st-denied p { color: var(--text-3); margin: 0 0 16px; }
@@ -203,6 +208,7 @@
       <a href="#sec-banner">Banner</a>
       <a href="#sec-people">People</a>
       <a href="#sec-kiosk">Kiosk / TV</a>
+      <a href="#sec-users">Users</a>
       <a href="#sec-security">Security</a>
       <a href="#sec-backup">Backup &amp; reset</a>
     </nav>
@@ -387,6 +393,19 @@
         </div>
       </section>
 
+      <!-- USERS -->
+      <section class="st-card" id="sec-users">
+        <h2>Users <span class="st-scope plant">Saves right away</span></h2>
+        <p class="st-note"><b>Add a person:</b> Supabase → Authentication → Users → <b>Add user</b> → <b>Create new user</b>, enter their work email and a temporary password, tick <b>Auto Confirm User</b>. They appear here as a <b>viewer</b>; switch them to admin if they should enter or change data. They can change their password with "Forgot password?" on the login page.<br>
+        <b>Remove a person:</b> delete them in Supabase → Authentication → Users.</p>
+        <div class="st-users-wrap">
+          <table class="st-users">
+            <thead><tr><th>Email</th><th>Name shown in the app</th><th>Role</th></tr></thead>
+            <tbody id="st-users"><tr><td colspan="3" class="st-note">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- SECURITY -->
       <section class="st-card" id="sec-security">
         <h2>Security <span class="st-scope plant">Whole plant</span></h2>
@@ -394,7 +413,7 @@
           <label for="idleLogoutMins">Log out after no activity<small>0 = never. Doesn't apply to kiosk devices.</small></label>
           <div class="st-ctrl"><input type="number" id="idleLogoutMins" data-key="idleLogoutMins" data-type="number" min="0" max="720"> minutes</div>
         </div>
-        <p class="st-note st-warn">These settings don't fix the bigger risks from the review: the passwords written into <code>index.html</code>, and a database anyone can write to. Those need Supabase Auth logins.</p>
+        <p class="st-note">Sign-ins and permissions are checked by the database: viewers can't change data, and people who aren't signed in can't read it.</p>
       </section>
 
       <!-- BACKUP -->
@@ -685,6 +704,43 @@ function renderAll() {
   renderStatusExample();
 }
 
+// ── Users: role and display name, saved immediately ───────────────────────
+async function loadUsers() {
+  const body = document.getElementById('st-users');
+  const { data, error } = await NovusDB.users.list();
+  body.innerHTML = '';
+  if (error || !data) { body.appendChild(rowMsg('Could not load users' + (error ? ': ' + error.message : '') + '.')); return; }
+  const me = (NovusCore.getUser() || {}).email;
+  data.forEach(u => {
+    const tr = el('tr');
+    tr.appendChild(el('td', {}, u.email));
+
+    const nameTd = el('td'); const name = el('input', { type: 'text', maxlength: '40' });
+    name.value = u.username;
+    name.onchange = async () => {
+      const v = name.value.trim();
+      if (!v) { name.value = u.username; return; }
+      const { error } = await NovusDB.users.update(u.id, { username: v });
+      if (error) { NovusCore.Toast.error('Not saved: ' + error.message); name.value = u.username; return; }
+      u.username = v; NovusCore.Toast.success('Name saved');
+    };
+    nameTd.appendChild(name); tr.appendChild(nameTd);
+
+    const roleTd = el('td'); const role = el('select');
+    [['admin', 'Admin — can enter and change'], ['viewer', 'Viewer — read only']].forEach(([v, t]) => role.appendChild(new Option(t, v)));
+    role.value = u.role;
+    if (u.email === me) { role.disabled = true; role.title = 'You can\'t change your own role. Ask another admin.'; }
+    role.onchange = async () => {
+      const { error } = await NovusDB.users.update(u.id, { role: role.value });
+      if (error) { NovusCore.Toast.error('Not saved: ' + error.message); role.value = u.role; return; }
+      u.role = role.value; NovusCore.Toast.success(u.email + ' is now ' + (u.role === 'admin' ? 'an admin' : 'a viewer'));
+    };
+    roleTd.appendChild(role); tr.appendChild(roleTd);
+    body.appendChild(tr);
+  });
+}
+function rowMsg(text) { const tr = el('tr'); const td = el('td', { colspan: '3', class: 'st-note' }, text); tr.appendChild(td); return tr; }
+
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 // ── Start ─────────────────────────────────────────────────────────────────
@@ -702,6 +758,7 @@ window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); 
   wireSimpleFields();
   wirePeople();
   showUpdated();
+  loadUsers();
   document.getElementById('st-layout').hidden = false;
 })();
 </script>

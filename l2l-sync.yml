@@ -2,19 +2,24 @@ name: Sync L2L data
 
 on:
   schedule:
-    # Every 3 hours, not once a day. GitHub's scheduled triggers can be
-    # delayed or occasionally dropped under load (their own docs say so),
-    # worst right at the top of the hour when everyone else's cron jobs
-    # fire too -- ':23' avoids that congestion. Running this often is
-    # safe because sync_l2l_to_dashboard.py upserts by date: a re-run
-    # updates today's existing row instead of duplicating it, so if one
-    # firing gets dropped, the next one a few hours later just catches it
-    # instead of the whole day going stale.
+    # Every 3 hours at :23 (scheduled runs at :00 are often delayed).
+    # Each run re-sends the last 7 days, so a skipped run is caught up later.
     - cron: '23 */3 * * *'
-  workflow_dispatch:        # lets you also trigger it manually from the Actions tab
+  workflow_dispatch:
+    # Run it by hand from the Actions tab. Leave both dates empty for the
+    # usual last 7 days, or fill both to load a range (e.g. 2026-09-01 / 2026-12-11).
+    inputs:
+      start_date:
+        description: 'First day to load (YYYY-MM-DD), optional'
+        required: false
+        default: ''
+      end_date:
+        description: 'Last day to load (YYYY-MM-DD), optional'
+        required: false
+        default: ''
 
 permissions:
-  contents: write
+  contents: read      # the job only reads the repo; data goes to Supabase
 
 jobs:
   sync:
@@ -44,31 +49,15 @@ jobs:
           CODE_YELLOW_ID = 206
           EOF
 
-      - name: "Run sync (self-healing: last 7 days)"
-        run: python sync_l2l_to_dashboard.py
-
-      - name: Commit and push if l2l-data.json changed
+      - name: Pull L2L and save to Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          START_DATE: ${{ github.event.inputs.start_date }}
+          END_DATE: ${{ github.event.inputs.end_date }}
         run: |
-          git config user.name "l2l-sync-bot"
-          git config user.email "actions@github.com"
-          git add l2l-data.json
-          git diff --staged --quiet && exit 0
-          git commit -m "Auto-sync L2L data"
-
-          # Something else (e.g. whatever writes dashboard-data.json) can
-          # push to main in the same few seconds this job is running, which
-          # makes a plain `git push` fail as a non-fast-forward. Rebase onto
-          # whatever's newly on the remote and retry instead of failing the
-          # run -- l2l-data.json is only ever touched by this job, so there's
-          # nothing for it to conflict with.
-          for attempt in 1 2 3 4 5; do
-            if git push; then
-              exit 0
-            fi
-            echo "Push rejected (attempt $attempt/5) -- fetching and rebasing before retrying..."
-            git fetch origin "$GITHUB_REF_NAME"
-            git rebase "origin/$GITHUB_REF_NAME"
-          done
-
-          echo "::error::Push failed after 5 attempts."
-          exit 1
+          if [ -n "$START_DATE" ] && [ -n "$END_DATE" ]; then
+            python sync_l2l_to_dashboard.py "$START_DATE" "$END_DATE"
+          else
+            python sync_l2l_to_dashboard.py
+          fi

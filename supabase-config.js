@@ -16,15 +16,15 @@
  * 3. Copy the "Publishable key" (sb_publishable_...) → paste as SUPABASE_ANON_KEY below
  * ─────────────────────────────────────────────────────────────────────────
  *
- * WHY anon key is fine here:
- * Your app already guards every page via sessionStorage auth in novus-core.js.
- * The anon key combined with permissive RLS policies (see SQL setup guide)
- * is the standard pattern for internal tools. Never paste the service_role key.
+ * WHY the publishable key is fine here:
+ * It only identifies the project. What anyone can read or change is decided
+ * by the database rules in supabase_full_setup.sql, based on who is signed in.
+ * Never paste the Secret (service_role) key into any web page.
  */
 
 // ▼▼ PASTE YOUR NEW PROJECT'S TWO VALUES HERE (Supabase > Connect, or Settings > API Keys) ▼▼
-const SUPABASE_URL      = 'https://ywvjshdoqnhxlxgrkhxe.supabase.co';  // Project URL
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3dmpzaGRvcW5oeGx4Z3JraHhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMjQ3OTQsImV4cCI6MjExMjYwMDc5NH0.wqbYydxrhvTK8Iu3rLkxebsk_bfkcfZ66vfmb92Abys';              // Publishable key (never the Secret key)
+const SUPABASE_URL      = 'https://YOUR-PROJECT-ID.supabase.co';  // Project URL
+const SUPABASE_ANON_KEY = 'sb_publishable_YOUR-KEY';              // Publishable key (never the Secret key)
 // ▲▲ ─────────────────────────────────────────────────────────────────────────────── ▲▲
 
 if (SUPABASE_URL.includes('YOUR-PROJECT-ID') || SUPABASE_ANON_KEY.includes('YOUR-KEY')) {
@@ -33,6 +33,10 @@ if (SUPABASE_URL.includes('YOUR-PROJECT-ID') || SUPABASE_ANON_KEY.includes('YOUR
 
 // The Supabase JS CDN is loaded by each HTML page. By the time this
 // runs, window.supabase is available.
+// A password-reset link puts "type=recovery" in the address. Note it before
+// the Supabase client reads (and clears) the address.
+window.__NOVUS_RECOVERY = location.hash.includes('type=recovery');
+
 const _sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /**
@@ -495,4 +499,102 @@ window.NovusDB.appSettings = {
       updated_by: updatedBy || '',
       updated_at: new Date().toISOString(),
     }, { onConflict: 'plant_id' }),
+};
+
+// ── Daily data entry (data-entry.html) ────────────────────────────────────
+// One row per date + department (+ line or city). Table: daily_entries.
+// Every change is copied to daily_entries_log by a database trigger.
+window.NovusDB.entries = {
+  /** All entries for one date ('YYYY-MM-DD') */
+  forDate: (date) =>
+    _sb.from('daily_entries').select('*').eq('entry_date', date),
+
+  /** All entries on or after a date — the dashboard reads these */
+  since: (date) =>
+    _sb.from('daily_entries').select('entry_date, sheet, part, data')
+      .gte('entry_date', date).order('entry_date', { ascending: true }).limit(5000),
+
+  /** Latest entry for one department/part before a date (for "last value" hints) */
+  previous: (sheet, part, date) =>
+    _sb.from('daily_entries').select('entry_date, data')
+      .eq('sheet', sheet).eq('part', part || '').lt('entry_date', date)
+      .order('entry_date', { ascending: false }).limit(1).maybeSingle(),
+
+  save: (date, sheet, part, data, enteredBy) =>
+    _sb.from('daily_entries').upsert({
+      id:         date + '|' + sheet + '|' + (part || ''),
+      entry_date: date,
+      sheet,
+      part:       part || '',
+      data,
+      entered_by: enteredBy || '',
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'id' }),
+
+  /** Recent changes for one department */
+  history: (sheet, limit) =>
+    _sb.from('daily_entries_log').select('*')
+      .eq('sheet', sheet).order('changed_at', { ascending: false }).limit(limit || 15),
+};
+
+// ── Sign-in (Supabase Auth) ───────────────────────────────────────────────
+// Accounts are created in Supabase > Authentication > Users. Each account's
+// role (admin / viewer) lives in the `profiles` table and is enforced by the
+// database: a viewer's browser can't change data even if someone edits the page.
+// The page keeps a small copy of { username, role } in sessionStorage
+// ('novus1730_user') only to decide which buttons to show.
+window.NovusAuth = {
+  /** Sign in; on success returns { user: {username, plant, role, email} } */
+  signIn: async (email, password) => {
+    const { data, error } = await _sb.auth.signInWithPassword({ email, password });
+    if (error) return { error };
+    return NovusAuth.cacheProfile(data.user);
+  },
+
+  /** Read the signed-in person's profile and keep a copy for the page */
+  cacheProfile: async (authUser) => {
+    const { data: p, error } = await _sb.from('profiles')
+      .select('username, role, email').eq('id', authUser.id).maybeSingle();
+    if (error) return { error };
+    const user = {
+      username:  (p && p.username) || (authUser.email || '').split('@')[0],
+      email:     authUser.email || '',
+      role:      (p && p.role) || 'viewer',
+      plant:     '1730',
+      loginTime: new Date().toISOString(),
+    };
+    try { sessionStorage.setItem('novus1730_user', JSON.stringify(user)); } catch (_) {}
+    return { user };
+  },
+
+  /** The current Supabase session, or null */
+  session: async () => {
+    const { data } = await _sb.auth.getSession();
+    return data ? data.session : null;
+  },
+
+  signOut: () => _sb.auth.signOut(),
+
+  /** Email a password-reset link that comes back to the login page */
+  sendReset: (email) =>
+    _sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }),
+
+  setPassword: (password) => _sb.auth.updateUser({ password }),
+
+  onChange: (callback) => _sb.auth.onAuthStateChange(callback),
+};
+
+// ── Users (Settings > Users, admins only) ─────────────────────────────────
+window.NovusDB.users = {
+  list: () =>
+    _sb.from('profiles').select('id, email, username, role, created_at').order('created_at'),
+  update: (id, fields) =>
+    _sb.from('profiles').update(fields).eq('id', id),
+};
+
+// ── L2L numbers (written by the GitHub Action, read by the dashboard) ─────
+window.NovusDB.l2l = {
+  since: (date) =>
+    _sb.from('l2l_data').select('entry_date, line, oee, downtime, code_red, code_yellow')
+      .gte('entry_date', date).order('entry_date').limit(5000),
 };

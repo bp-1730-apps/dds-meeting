@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500&family=Permanent+Marker&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="novus-styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
   <script src="supabase-config.js"></script>
   <script src="novus-core.js"></script>
   <script src="novus-settings.js"></script>
@@ -224,25 +224,25 @@
     if(!data.length){container.innerHTML='<p style="color:var(--ink4);padding:20px;">No announcements yet.</p>';return;}
     container.innerHTML=data.map(item=>{
       const style=parseStyle(item.color);
-      return`<div class="pretty-card theme-${style.theme}" id="card-${item.id}" style="background-color:${style.bg}" data-raw-style="${item.color}">
+      return`<div class="pretty-card theme-${esc(style.theme)}" id="card-${safeId(item.id)}" style="background-color:${esc(style.bg)}" data-raw-style="${esc(item.color)}">
         <div class="admin-toolbar admin-only">
-          <button class="tool-btn" onclick="openGallery('${item.id}')">🖼️ Image</button>
-          <button class="tool-btn" onclick="updateStyle('${item.id}','align','left')">Left</button>
-          <button class="tool-btn" onclick="updateStyle('${item.id}','align','center')">Center</button>
-          <button class="tool-btn" onclick="updateStyle('${item.id}','theme','${style.theme==='light'?'dark':'light'}')">🌓 Mode</button>
+          <button class="tool-btn" onclick="openGallery('${safeId(item.id)}')">🖼️ Image</button>
+          <button class="tool-btn" onclick="updateStyle('${safeId(item.id)}','align','left')">Left</button>
+          <button class="tool-btn" onclick="updateStyle('${safeId(item.id)}','align','center')">Center</button>
+          <button class="tool-btn" onclick="updateStyle('${safeId(item.id)}','theme','${style.theme==='light'?'dark':'light'}')">🌓 Mode</button>
         </div>
-        <div class="card-image-wrap"><img src="${item.image||PROF_PRESETS[0]}" id="img-${item.id}" alt="cover"></div>
+        <div class="card-image-wrap"><img src="${esc(safeUrl(item.image)||PROF_PRESETS[0])}" id="img-${safeId(item.id)}" alt="cover"></div>
         <div class="card-content">
-          <span class="badge">Announcement ${item.number}</span>
-          <div class="card-body" id="body-${item.id}" style="text-align:${style.align}" contenteditable="${isAdmin}" onblur="updateField('${item.id}','text',this.innerText.trim())">${item.text}</div>
+          <span class="badge">Announcement ${esc(item.number)}</span>
+          <div class="card-body" id="body-${safeId(item.id)}" style="text-align:${esc(style.align)}" contenteditable="${isAdmin}" onblur="updateField('${safeId(item.id)}','text',this.innerText.trim())">${esc(item.text)}</div>
           <div class="card-controls">
             <div class="color-dots admin-only">
-              ${THEME_COLORS.map(c=>`<div class="dot${style.bg.toLowerCase()===c.toLowerCase()?' active':''}" style="background:${c}" data-color="${c}" onclick="updateStyle('${item.id}','bg','${c}')"></div>`).join('')}
+              ${THEME_COLORS.map(c=>`<div class="dot${style.bg.toLowerCase()===c.toLowerCase()?' active':''}" style="background:${c}" data-color="${c}" onclick="updateStyle('${safeId(item.id)}','bg','${c}')"></div>`).join('')}
             </div>
-            ${isAdmin?`<span class="delete-btn" onclick="deleteItem('${item.id}')">🗑️</span>`:''}
+            ${isAdmin?`<span class="delete-btn" onclick="deleteItem('${safeId(item.id)}')">🗑️</span>`:''}
           </div>
         </div>
-        <div class="card-footer">${item.date}</div>
+        <div class="card-footer">${esc(item.date)}</div>
       </div>`;
     }).join('');
   }

@@ -126,6 +126,10 @@ where email = 'you@novusfoods.com';
   "unsaved" = numbers typed but not saved). **Next not entered →** jumps to the next one.
 - **One sheet per department.** Production shows all six lines side by side, and Warehouse and
   Inventory show both sites, like a spreadsheet. On a phone it's one line or site at a time.
+- **Warehouse — Walmart.** Walmart ships from Buena Park only. Buena Park enters its
+  all-customer cases (Walmart included) plus Walmart cases scheduled and shipped; both fill
+  rates are worked out. The Walmart rows show "—" for Cerritos. On the dashboard the Warehouse
+  panel has three groups: Buena Park (all customers), Walmart, and Cerritos.
 - **Typing:** commas, % and $ are fine. Enter or ↓ moves down a column, ↑ moves up, Ctrl+S saves.
   Percents are typed as you'd say them (96.5) and saved like the workbook (0.965).
 - **Red box = must fix** (letters, negative counts, decimals in a count, outside the allowed range).

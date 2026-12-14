@@ -251,7 +251,9 @@
       .mm-actions { text-align: left; }
       .dr-kinds { grid-template-columns: 1fr; }
     }
-  </style>
+  .de-na{background:var(--bg-2,#f3f5f4);text-align:center;color:#9aa;cursor:not-allowed}
+.de-na-text{font-weight:600}
+</style>
 </head>
 <body>
 <!-- ══ COMMAND CENTER HEADER ══════════════════════════════════════════════ -->
@@ -531,10 +533,15 @@ const DEPTS = [
     { key: 'Notes', type: 'text' },
   ]},
   { sheet: 'Warehouse', title: 'Warehouse', icon: '🏭', partLabel: 'Site', parts: SITES, partColumn: 'City', fields: [
-    { key: 'Number of cases scheduled to ship', label: 'Cases scheduled to ship', type: 'int', min: 0 },
-    { key: 'Number of cases shipped',           label: 'Cases shipped',           type: 'int', min: 0 },
-    { key: 'Fill Rate %', type: 'auto', show: 'pct', help: 'Shipped ÷ scheduled',
+    { key: 'Number of cases scheduled to ship', label: 'Cases scheduled to ship (all customers)', type: 'int', min: 0, help: 'Walmart included' },
+    { key: 'Number of cases shipped',           label: 'Cases shipped (all customers)',           type: 'int', min: 0, help: 'Walmart included' },
+    { key: 'Fill Rate %', label: 'Fill Rate % (all customers)', type: 'auto', show: 'pct', help: 'Shipped ÷ scheduled',
       calc: v => v['Number of cases scheduled to ship'] > 0 && v['Number of cases shipped'] != null ? v['Number of cases shipped'] / v['Number of cases scheduled to ship'] : null },
+    // Walmart ships from Buena Park only, so Cerritos shows "—" for these three rows
+    { key: 'Walmart cases scheduled to ship', label: 'Walmart cases scheduled to ship', type: 'int', min: 0, onlyParts: ['Buena Park'], help: 'Walmart orders only' },
+    { key: 'Walmart cases shipped',           label: 'Walmart cases shipped',           type: 'int', min: 0, onlyParts: ['Buena Park'], help: 'Walmart orders only' },
+    { key: 'Walmart Fill Rate %', type: 'auto', show: 'pct', onlyParts: ['Buena Park'], help: 'Walmart shipped ÷ Walmart scheduled',
+      calc: v => v['Walmart cases scheduled to ship'] > 0 && v['Walmart cases shipped'] != null ? v['Walmart cases shipped'] / v['Walmart cases scheduled to ship'] : null },
     { key: 'Number of loads',       label: 'Loads', type: 'int', min: 0 },
     { key: 'CPMH',                  type: 'num', min: 0, help: 'Cases per man-hour' },
     { key: 'Inbound Expected',      type: 'int', min: 0 },
@@ -897,6 +904,12 @@ function cellFor(f, fi, p, pi, draft) {
   const id = 'c-' + pi + '-' + fi;
   const savedRow = SAVED[key(DEPT.sheet, p)];
   const savedVal = savedRow ? savedRow.data[f.key] : undefined;
+  if (f.onlyParts && !f.onlyParts.includes(p)) {              // e.g. Walmart rows: Buena Park only
+    td.classList.add('de-na');
+    td.appendChild(el('span', 'de-na-text', '—'));
+    td.title = 'Only for ' + f.onlyParts.join(', ');
+    return td;
+  }
   if (f.type === 'auto') {
     const out = el('output', 'de-auto'); out.id = id; out.dataset.part = p; out.dataset.fi = fi;
     td.appendChild(out); return td;
@@ -1010,6 +1023,7 @@ function recalcAll() {
     FIELDS.forEach((f, fi) => {
       if (f.type !== 'auto') return;
       const out = document.getElementById('c-' + pi + '-' + fi);
+      if (!out) return;                                          // not used for this site
       const val = f.calc(v);
       const typed = val == null || !isFinite(val) ? null : typedOf(f, val);
       out.textContent = typed == null ? '—' : '= ' + showTyped(f, typed);
@@ -1540,7 +1554,7 @@ function drawWidgetSection() {
     lab.append(r, el('span', 'dr-style-icon', icon), el('span', null, t));
     styles.appendChild(lab);
   });
-  const parts = partsOf(DEPT).filter(Boolean);
+  const parts = partsOf(DEPT).filter(Boolean).filter(p => !f.onlyParts || f.onlyParts.includes(p));
   document.getElementById('dr-part-row').hidden = parts.length < 2;
   const ps = document.getElementById('dr-part'); ps.innerHTML = '';
   if (parts.length > 1) {
@@ -1549,6 +1563,9 @@ function drawWidgetSection() {
     ps.appendChild(new Option('Plant average (all ' + DEPT.partLabel.toLowerCase() + 's)', '*avg'));
     parts.forEach(p => ps.appendChild(new Option(DEPT.partLabel + ' ' + p, p)));
     ps.value = pctLike ? '*avg' : '*sum';
+  } else if (parts.length === 1 && partsOf(DEPT).filter(Boolean).length > 1) {
+    ps.appendChild(new Option(DEPT.partLabel + ' ' + parts[0], parts[0]));   // e.g. Walmart → Buena Park only
+    ps.value = parts[0];
   }
   const pn = document.getElementById('dr-panel'); pn.innerHTML = '';
   PANELS.forEach(([id, label]) => pn.appendChild(new Option(label, id)));
@@ -1559,7 +1576,7 @@ async function addWidget() {
   const f = allFieldsOf(DEPT).find(x => x.key === editing.key) || editing;   // latest goal
   const pct = f.type === 'pct' || f.show === 'pct';
   const style = (document.querySelector('#dr-styles input:checked') || {}).value || 'metric';
-  const part = document.getElementById('dr-part-row').hidden ? '' : document.getElementById('dr-part').value;
+  const part = document.getElementById('dr-part').value || '';
   if (widgetsFor(f).some(w => w.widget_type === style && (w.part || '') === part)) { toast('That card is already on the dashboard.'); return; }
   const user = NovusCore.getUser() || {};
   const w = {

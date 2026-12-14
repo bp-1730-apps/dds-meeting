@@ -630,20 +630,35 @@
       <div class="panel-header ph-warehouse"><span class="panel-title">🏭 Warehouse</span></div>
       <div class="panel-date" id="date-warehouse">—</div>
       <div class="panel-body">
+        <div class="col-label">Buena Park — all customers</div>
         <div class="metric-row">
-          <div class="metric-box"><div class="metric-label">Overall Fill Rate %</div><div class="metric-value" id="wh-fill" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Walmart Fill Rate %</div><div class="metric-value" id="wh-ce-fill" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Fill Rate %</div><div class="metric-value" id="wh-fill" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Cases Shipped</div><div class="metric-value" id="wh-shipped" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
         </div>
         <div class="metric-row">
           <div class="metric-box"><div class="metric-label">Cases Scheduled</div><div class="metric-value" id="wh-scheduled" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
-          <div class="metric-box"><div class="metric-label">Cases Shipped</div><div class="metric-value" id="wh-shipped" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div></div>
+        </div>
+        <div class="col-label">Walmart (ships from Buena Park)</div>
+        <div class="metric-row">
+          <div class="metric-box"><div class="metric-label">Walmart Fill Rate %</div><div class="metric-value" id="wh-wm-fill" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Walmart Cases Shipped</div><div class="metric-value" id="wh-wm-shipped" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-box"><div class="metric-label">Walmart Cases Scheduled</div><div class="metric-value" id="wh-wm-scheduled" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div></div>
+        </div>
+        <div class="col-label">Cerritos</div>
+        <div class="metric-row">
+          <div class="metric-box"><div class="metric-label">Cerritos Fill Rate %</div><div class="metric-value" id="wh-ce-fill" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
+          <div class="metric-box"><div class="metric-label">Cerritos Cases Shipped</div><div class="metric-value" id="wh-ce-shipped" contenteditable="true" oninput="saveManual(this.id)">—</div></div>
         </div>
         <div class="metric-box" style="background:var(--green-xll);border-color:var(--green-ll);text-align:center;padding:10px;">
           <div class="metric-label" style="color:var(--green-d);font-weight:800;">CPMH — Cases / Man Hour</div>
           <div class="metric-value" id="wh-cpmh" style="color:var(--green-d);" contenteditable="true" oninput="saveManual(this.id)">—</div>
         </div>
         <div class="chart-wrap" style="height:115px;"><canvas id="wh-fill-chart"></canvas></div>
-        <div class="chart-wrap" style="height:115px;"><canvas id="wh-ce-chart"></canvas></div>
+        <div class="chart-wrap" style="height:115px;"><canvas id="wh-wm-chart"></canvas></div>
         <div class="chart-wrap" style="height:195px;"><canvas id="wh-cpmh-chart"></canvas></div>
       </div>
       <div class="resizer"></div>
@@ -892,7 +907,11 @@ function renderDashboard(){
   set('proc-orders',getVal(sap,'Open Process Orders',dSAP));set('warehouse-tasks',getVal(sap,'Warehouse Tasks',dSAP));
   // Warehouse
   const whBP=bpWH.find(r=>toDS(parseDate(r.Date))===dWH),whCE=wh.filter(isCE).find(r=>toDS(parseDate(r.Date))===dWH);
-  set('wh-fill',pct(whBP?valByKey(whBP,'Fill Rate %'):null,1));set('wh-ce-fill',pct(whCE?valByKey(whCE,'Fill Rate %'):null,1));set('wh-scheduled',whBP?valByKey(whBP,'Number of cases scheduled to ship'):null);set('wh-shipped',whBP?valByKey(whBP,'Number of cases shipped'):null);
+  set('wh-fill',pct(whBP?valByKey(whBP,'Fill Rate %'):null,1));set('wh-scheduled',whBP?valByKey(whBP,'Number of cases scheduled to ship'):null);set('wh-shipped',whBP?valByKey(whBP,'Number of cases shipped'):null);
+  // Walmart = its own numbers on the Buena Park row (entered in Data Entry)
+  set('wh-wm-fill',pct(whBP?valByKey(whBP,'Walmart Fill Rate %'):null,1));set('wh-wm-scheduled',whBP?valByKey(whBP,'Walmart cases scheduled to ship'):null);set('wh-wm-shipped',whBP?valByKey(whBP,'Walmart cases shipped'):null);
+  // Cerritos = its own site
+  set('wh-ce-fill',pct(whCE?valByKey(whCE,'Fill Rate %'):null,1));set('wh-ce-shipped',whCE?valByKey(whCE,'Number of cases shipped'):null);
   const cpmhVal=whCE?valByKey(whCE,'CPMH'):null;set('wh-cpmh',cpmhVal!=null?Number(cpmhVal).toFixed(2):null);
   // Inventory
   // Inventory — split by city, Notes from BP row
@@ -921,13 +940,13 @@ function drawCharts(prod,fin,sap,bpWH,whBP,whCE,trainVal,wh,isCE,isBP){
   mkDoughnut('hr-chart',trainVal,'Complete');
   [['sap-orders-chart','Open Process Orders','#b45309'],['sap-teco-chart','TECO','#3b82f6'],['sap-cogi-chart','COGI','#ef4444']].forEach(([id,field,color])=>{const d=getHist(sap,field,30);if(d.labels.length)mkChart(id,'line',d.labels,[{label:field,data:d.values,borderColor:color,fill:false}],{title:field});});
 
-  mkDoughnut('wh-fill-chart',whBP?valByKey(whBP,'Fill Rate %'):0,'Overall Fill Rate %');mkDoughnut('wh-ce-chart',whCE?valByKey(whCE,'Fill Rate %'):0,'Walmart Fill Rate %');
+  mkDoughnut('wh-fill-chart',whBP?valByKey(whBP,'Fill Rate %'):null,'Buena Park Fill Rate %');mkDoughnut('wh-wm-chart',whBP?valByKey(whBP,'Walmart Fill Rate %'):null,'Walmart Fill Rate %');
   const ceWH=wh.filter(isCE);const cpmhH=getHistFiltered(ceWH,()=>true,'CPMH',30);
   if(cpmhH.labels.length){const el=document.getElementById('wh-cpmh-chart');if(el){const e=Chart.getChart(el);if(e)e.destroy();}new Chart(el.getContext('2d'),{data:{labels:cpmhH.labels,datasets:[{type:'bar',label:'CPMH',data:cpmhH.values,backgroundColor:'rgba(5,150,105,.7)',borderRadius:3,borderWidth:0},{type:'line',label:'Target (450)',data:Array(cpmhH.labels.length).fill(450),borderColor:'#ef4444',borderWidth:2,borderDash:[6,4],pointRadius:0,fill:false}]},options:{responsive:true,maintainAspectRatio:false,animation:{duration:300},plugins:{title:{display:true,text:'CPMH — Cases Per Man Hour',font:{family:"'DM Sans'",size:11,weight:'700'},color:'#2d4438',padding:{bottom:6}},legend:{display:true,position:'bottom',labels:{font:CD.font,color:CD.tick,boxWidth:10,padding:8}},tooltip:{backgroundColor:'rgba(13,31,24,.9)',padding:10,cornerRadius:8}},scales:{x:{grid:{color:CD.grid},ticks:{font:CD.mono,color:CD.tick,maxTicksLimit:8,maxRotation:40}},y:{beginAtZero:true,grid:{color:CD.grid},ticks:{font:CD.mono,color:CD.tick}}}}});}
 }
 
 // ── Manual overrides ──
-const MANUAL_IDS=['days-incident','near-misses','safety-audits','meal-penalties','holds','holds-coa','pem','complaints','san-preop','san-mss','san-notes','code-red','code-yellow','cost-direct','cost-indirect','pound-hr-direct','pound-hr-indirect','conversion-costs','pounds-prod','pounds-produced','pounds-planned','trainings','headcount','proc-orders','warehouse-tasks','wh-fill','wh-ce-fill','wh-scheduled','wh-shipped','wh-cpmh','inv-bp-bins','inv-bp-materials','inv-bp-variants','inv-ce-bins','inv-ce-materials','inv-ce-variants'];
+const MANUAL_IDS=['days-incident','near-misses','safety-audits','meal-penalties','holds','holds-coa','pem','complaints','san-preop','san-mss','san-notes','code-red','code-yellow','cost-direct','cost-indirect','pound-hr-direct','pound-hr-indirect','conversion-costs','pounds-prod','pounds-produced','pounds-planned','trainings','headcount','proc-orders','warehouse-tasks','wh-fill','wh-wm-fill','wh-wm-scheduled','wh-wm-shipped','wh-ce-fill','wh-ce-shipped','wh-scheduled','wh-shipped','wh-cpmh','inv-bp-bins','inv-bp-materials','inv-bp-variants','inv-ce-bins','inv-ce-materials','inv-ce-variants'];
 // Namespaced per plant so two plants sharing this one page/origin never
 // bleed manual overrides into each other.
 function manualKey(id){return 'dds_m_'+((window.ACTIVE_PLANT&&window.ACTIVE_PLANT.id)||'default')+'_'+id;}
@@ -1093,7 +1112,7 @@ function markManualOverrides(){
 // ── Data chart helpers (update font references) ──
 const CD={font:{family:"Inter,system-ui,sans-serif",size:10},mono:{family:"'JetBrains Mono',monospace",size:10},grid:'rgba(0,0,0,.04)',tick:'#94a3b8'};
 function mkChart(id,type,labels,datasets,extra={}){const el=document.getElementById(id);if(!el)return;const ex=Chart.getChart(el);if(ex)ex.destroy();new Chart(el.getContext('2d'),{type,data:{labels,datasets:datasets.map(ds=>({tension:.35,pointRadius:0,borderWidth:2,...ds}))},options:{indexAxis:extra.indexAxis||'x',responsive:true,maintainAspectRatio:false,animation:{duration:300},plugins:{title:{display:!!extra.title,text:extra.title||'',font:{family:'Inter,system-ui,sans-serif',size:11,weight:'700'},color:CD.tick,padding:{bottom:6}},legend:{display:datasets.length>1,position:extra.legendPos||'bottom',labels:{font:CD.font,color:CD.tick,boxWidth:10,padding:8}},tooltip:{backgroundColor:'rgba(15,23,42,.92)',padding:10,cornerRadius:6,titleFont:{family:'Inter,system-ui,sans-serif',size:11,weight:'600'},bodyFont:{family:"'JetBrains Mono',monospace",size:11}}},scales:{x:{grid:{color:CD.grid},ticks:{font:CD.mono,color:CD.tick,maxTicksLimit:8,maxRotation:40}},y:{beginAtZero:true,grid:{color:CD.grid},ticks:{font:CD.mono,color:CD.tick}},...(extra.y1?{y1:{position:'right',grid:{drawOnChartArea:false}}}:{})}}});}
-function mkDoughnut(id,value,label){const el=document.getElementById(id);if(!el)return;let n=parseFloat(value)||0;if(n>0&&n<=2)n*=100;const color=n>=90?'#059669':n>=70?'#d97706':'#ef4444';const short=label.includes('Overall')?'Overall':label.includes('Walmart')?'Walmart':label;const ex=Chart.getChart(el);if(ex)ex.destroy();new Chart(el.getContext('2d'),{type:'doughnut',data:{datasets:[{data:[n,100-n],backgroundColor:[color,'#e2e8f0'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'76%',animation:{duration:300},plugins:{legend:{display:false}}},plugins:[{id:'center',beforeDraw:chart=>{const{width,height,ctx}=chart;ctx.restore();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`600 10px Inter,system-ui,sans-serif`;ctx.fillStyle=CD.tick;ctx.fillText(short,width/2,height/2-12);ctx.font=`bold 18px Inter,system-ui,sans-serif`;ctx.fillStyle=color;ctx.fillText(`${n.toFixed(1)}%`,width/2,height/2+8);ctx.save();}}]});}
+function mkDoughnut(id,value,label){const el=document.getElementById(id);if(!el)return;const none=value==null||value===''||isNaN(parseFloat(value));let n=parseFloat(value)||0;if(n>0&&n<=2)n*=100;const color=none?'#94a3b8':n>=90?'#059669':n>=70?'#d97706':'#ef4444';const short=label.includes('Overall')?'Overall':label.includes('Walmart')?'Walmart':label.includes('Buena Park')?'Buena Park':label;const ex=Chart.getChart(el);if(ex)ex.destroy();new Chart(el.getContext('2d'),{type:'doughnut',data:{datasets:[{data:[n,100-n],backgroundColor:[color,'#e2e8f0'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'76%',animation:{duration:300},plugins:{legend:{display:false}}},plugins:[{id:'center',beforeDraw:chart=>{const{width,height,ctx}=chart;ctx.restore();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`600 10px Inter,system-ui,sans-serif`;ctx.fillStyle=CD.tick;ctx.fillText(short,width/2,height/2-12);ctx.font=`bold 18px Inter,system-ui,sans-serif`;ctx.fillStyle=color;ctx.fillText(none?'—':`${n.toFixed(1)}%`,width/2,height/2+8);ctx.save();}}]});}
 
 // ── Sheet accessor (XLSX workbook) ──
 // Reads from JSON fetched from GitHub — populated by Power Automate every 15 min
